@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-07 — Single-engine consolidation plan
+
+- Add `docs/single-engine-consolidation.md`: research and a two-route plan
+  for running all five profiles (Qwen3.8, LFM3, Crow, MiMo, Journalist)
+  from one upstream llama.cpp v0.9.0 binary. Route 1 is a pure-upstream
+  candidate with a Qwen flag remap (rotated q4_0/q8_0 V in place of
+  turbo3, fixed `draft-mtp` in place of adaptive chained MTP) and a
+  five-model validation matrix; Route 2 scopes the fork port already
+  probed in `docs/engine-normalization.md`. Plan only: no engine, pin,
+  profile or service changed.
+
 ## 2026-11-04 — Configurable model arrangements
 
 - Add data-driven engine profiles, per-instance context and settings, estimated
@@ -8,8 +19,12 @@
   bounded readiness, failure cleanup and rollback. Existing login services stay
   external; foreground compatibility commands remain available.
 - Document one-model and multi-model workflows, browser-collector/reviewer
-  roles, and the difference between implemented lifecycle behavior and untested
-  real-model concurrency or the pending merged engine.
+  roles, the verified LFM3/Crow concurrent arrangement and LFM3-to-MiMo member
+  switch, and limits of the pending merged engine.
+- Expose per-profile API model IDs without renaming running services; explain
+  native UI selection and a proposed, inactive LiteLLM front door.
+- Make health checks discover the server model ID, preserve native thinking
+  defaults and use bounded timeouts; record live UI/proxy/classifier checks.
 - Preserve other models' symlinks and refuse replacement of real artifacts when
   linking primary Qwen files. No source or model download is performed.
 

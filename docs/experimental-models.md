@@ -83,7 +83,9 @@ page was unavailable during this review; preserve its local metadata.
 python3 -m unittest discover -s tests -p test_experimental_models.py
 ```
 
-Local results live in `logs/lfm3-workstream/`. All 59 unit tests pass.
+Local results live in `logs/lfm3-workstream/`. The initial profile verification passed 59 unit tests. The current full suite
+passes 75; see [functional verification](functional-verification.md) for the
+individual browser checks and current service state.
 Each of the four profiles passed a bounded local arithmetic completion
 check; all test servers exited cleanly. These are functional checks, not
 performance benchmarks. No experiment is registered with launchd.

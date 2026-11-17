@@ -22,7 +22,8 @@ curl -s http://127.0.0.1:10501/tools | jq -r '.[].tool'
 
 `make restart [M=<profile>]` stops and restarts the model profile; the
 launchd-managed `qwen38` profile is the default (the launchd job owns the
-server process). `make switch M=<crow-9b|qwen38>` swaps profiles, and
+server process). `make switch M=<crow-9b|qwen36-27b-heretic|qwen36-35b-a3b|qwen38>` swaps
+profiles, and
 `scripts/switch-model.sh <profile> --with-proxy` also brings the compaction
 proxy back up against the new model alias.
 

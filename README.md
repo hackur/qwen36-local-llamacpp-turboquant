@@ -27,7 +27,8 @@ Routing is explicit; adding a model or tool does not activate it.
 Use `python3 scripts/models.py list` for configured profiles and role groups.
 `load`, `unload`, `switch`, `load-group` and `unload-group` manage explicitly
 owned background instances; `start` retains the foreground compatibility path.
-See [one-model and multi-model arrangements](docs/model-arrangements.md). See the [engine normalization audit](docs/engine-normalization.md)
+See [model selection and API names](docs/model-selection.md),
+[one-model and multi-model arrangements](docs/model-arrangements.md). See the [engine normalization audit](docs/engine-normalization.md)
 for source/build differences, safe unloading and upstream-port options.
 
 ## Quick start
@@ -61,9 +62,14 @@ server:
 
 `make start-all [M=<profile>]` brings up model + proxy together (`LAYA=1`
 adds the classifier); `make restart-all` is `make stop` + `make start-all`.
-`make switch M=<crow-9b|qwen38>` swaps model profiles; add `--with-proxy`
-to the script (`scripts/switch-model.sh`) to bring the proxy back up against
-the new model alias.
+`make switch M=<crow-9b|qwen36-27b-heretic|qwen36-35b-a3b|qwen38>` swaps
+model profiles; add `--with-proxy` to the script (`scripts/switch-model.sh`)
+to bring the proxy back up against the new model alias.
+
+The Heretic variant (`qwen36-27b-heretic`) is a Qwen3.6-27B uncensored
+code finetune with F32 vision projector, MTP disabled, reasoning-preserve
+off. The 35B-A3B (`qwen36-35b-a3b`) retains MTP and full feature parity with
+the primary profile. Both run on port 10501 via the TurboQuant engine.
 
 Finder users can double-click `Qwen3.8.command`.
 
@@ -126,9 +132,12 @@ the meaningful tests require this Mac, these GGUFs, Metal, and a cool chassis.
 
 ## Documentation
 
+- [Model selection, names and optional LiteLLM design](docs/model-selection.md)
 - [Model arrangements, roles and lifecycle](docs/model-arrangements.md)
+- [Observed functional verification](docs/functional-verification.md)
 - [Agent harness and OpenClaw browser workflow](docs/agent-harness.md)
 - [Experimental model profiles](docs/experimental-models.md)
+- [Single-engine consolidation plan: all profiles on upstream v0.9.0](docs/single-engine-consolidation.md)
 - [Architecture and feature flags](docs/architecture.md)
 - [Usage and API examples](docs/usage.md)
 - [macOS service controls](docs/service.md)

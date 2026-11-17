@@ -140,7 +140,7 @@ class Sessions:
             check = subprocess.run(argv + [p['dry_run_flag']], capture_output=True, text=True, env=self.environment({'env': env, 'unset_env': p.get('unset_env', [])}), timeout=15)
             if check.returncode:
                 raise ValueError('profile preflight failed: ' + check.stderr.strip())
-        return {'profile': profile, 'port': port, 'ctx': ctx, 'memory_gib': budget, 'argv': argv, 'env': env, 'settings': configured, 'role': p.get('role', 'unspecified'), 'health_path': p.get('health_path', '/health'), 'unset_env': p.get('unset_env', [])}
+        return {'profile': profile, 'model_id': configured.get('model_id'), 'port': port, 'ctx': ctx, 'memory_gib': budget, 'argv': argv, 'env': env, 'settings': configured, 'role': p.get('role', 'unspecified'), 'health_path': p.get('health_path', '/health'), 'unset_env': p.get('unset_env', [])}
 
     def memory_check(self, plan, reclaim=0):
         available = self.memory_probe()
@@ -152,6 +152,38 @@ class Sessions:
         required = plan['memory_gib'] + reserve
         if available + reclaim < required:
             raise ValueError(f'insufficient estimated headroom: {available:.1f} GiB available, {required:.1f} GiB required including reserve')
+
+    def stop_primary_stack(self):
+        """Stop the launchd-managed Qwen primary so a session may take its port.
+
+        Delegates to scripts/stop-all.sh (the same two-phase, verifying stop
+        used by make stop): the launchd job, the proxy, and any repo
+        llama-server processes. Returns the script's exit code; nonzero means
+        cleanup did not complete and the caller must refuse to continue."""
+        script = ROOT / 'scripts' / 'stop-all.sh'
+        if not script.is_file():
+            return 1
+        result = subprocess.run(['bash', str(script)], cwd=ROOT, capture_output=True, text=True, timeout=300)
+        if result.stdout.strip():
+            print(result.stdout.strip())
+        if result.returncode:
+            tail = (result.stderr or '').strip().splitlines()[-10:]
+            print('error: primary stack stop incomplete:', *tail, sep='\n', file=sys.stderr)
+        return result.returncode
+
+    def restore_primary_stack(self):
+        """Restart the Qwen primary after a failed coordinated switch.
+
+        Best effort: if the launchd login agent is registered it is (re)loaded
+        and owns the server from there; otherwise the primary is simply gone
+        and 'make start' restores it manually. Failures are reported, never raised."""
+        if (Path.home() / 'Library' / 'LaunchAgents' / 'com.local.qwen3-8.turboquant.plist').is_file():
+            result = subprocess.run(['bash', str(ROOT / 'scripts' / 'service.sh'), 'start'],
+                                    cwd=ROOT, capture_output=True, text=True, timeout=60)
+            if result.returncode:
+                print('error: failed to restore the Qwen primary launchd job; run: make service-start', file=sys.stderr)
+                return
+        print('note: Qwen primary not restored (launchd agent not registered); restart it with: make start', file=sys.stderr)
 
     def stop_child(self, child):
         # A direct Popen child cannot have its PID reused before it is reaped.
@@ -242,7 +274,13 @@ class Sessions:
         self.save(name, state)
         return state
 
-    def switch(self, name, profile, *, port=None, ctx=None, settings=None, timeout=60):
+    def switch(self, name, profile, *, port=None, ctx=None, settings=None, timeout=60, stop_primary=False):
+        """Switch a running session to another profile.
+
+        With stop_primary=True the launchd Qwen primary stack is stopped first
+        (and restored on failure), so a session may move onto the primary
+        port. This is a coordinated takeover: while the operation runs, nothing
+        serves the primary port."""
         old = self.read(name)
         if not owned(old):
             raise ValueError('switch requires a running session owned by this manager')
@@ -252,15 +290,25 @@ class Sessions:
         if plan['port'] != old['port']:
             port_free(plan['port'])
         self.memory_check(plan, reclaim=old['memory_gib'])
-        self.unload(name)
+        primary_was_stopped = stop_primary and self.stop_primary_stack() == 0
         try:
-            return self.load(name, plan, timeout)
-        except Exception as error:
+            self.unload(name)
             try:
-                self.load(name, {key: old[key] for key in ('profile', 'port', 'ctx', 'memory_gib', 'argv', 'env', 'settings', 'role', 'health_path', 'unset_env') + (('group',) if 'group' in old else ())}, timeout)
-            except Exception as rollback:
-                raise ValueError(f'switch failed: {error}; rollback also failed: {rollback}') from error
-            raise ValueError(f'switch failed: {error}; previous session restored') from error
+                return self.load(name, plan, timeout)
+            except Exception as error:
+                try:
+                    self.load(name, {key: old[key] for key in ('profile', 'port', 'ctx', 'memory_gib', 'argv', 'env', 'settings', 'role', 'health_path', 'unset_env') + (('group',) if 'group' in old else ())}, timeout)
+                except Exception as rollback:
+                    if primary_was_stopped:
+                        self.restore_primary_stack()
+                    raise ValueError(f'switch failed: {error}; rollback also failed: {rollback}') from error
+                if primary_was_stopped:
+                    self.restore_primary_stack()
+                raise ValueError(f'switch failed: {error}; previous session restored') from error
+        except BaseException:
+            if primary_was_stopped and not owned(self.read(name)):
+                self.restore_primary_stack()
+            raise
 
     def group_plan(self, group):
         name_ok(group)
@@ -328,6 +376,8 @@ def main(argv=None):
     p.add_argument('--port', type=int)
     p.add_argument('--ctx', type=int)
     p.add_argument('--timeout', type=int, default=60)
+    p.add_argument('--stop-primary', action='store_true',
+                   help='also stop the launchd Qwen primary (and restore it on switch failure) so the target session may take the primary port')
     p.add_argument('--dry-run', action='store_true')
     p.add_argument('--session-config', type=Path, default=ROOT / 'configs/model-sessions.json')
     p.add_argument('--state-dir', type=Path, default=ROOT / 'data/model-sessions')
@@ -343,7 +393,7 @@ def main(argv=None):
             raise ValueError('--name applies only to load')
         if a.action == 'profiles':
             view = manager.config if a.verbose else {
-                'profiles': [{'name': name, **{k: profile.get(k) for k in ('role', 'engine_family', 'features', 'port', 'ctx', 'memory_gib')}, 'adjustable_settings': sorted(profile.get('settings', {}))} for name, profile in manager.config['profiles'].items()],
+                'profiles': [{'name': name, **{k: profile.get(k) for k in ('role', 'engine_family', 'features', 'port', 'ctx', 'memory_gib')}, 'model_id': profile.get('settings', {}).get('model_id'), 'adjustable_settings': sorted(profile.get('settings', {}))} for name, profile in manager.config['profiles'].items()],
                 'groups': manager.config.get('groups', {}),
                 'reserve_gib': manager.config.get('reserve_gib', 4),
             }
@@ -361,7 +411,7 @@ def main(argv=None):
                     port_free(port)
                 except PortInUse:
                     occupied.append(port)
-            view = states if a.verbose else [{k: state.get(k) for k in ('name', 'profile', 'group', 'role', 'pid', 'status', 'running_owned', 'port', 'ctx', 'memory_gib', 'log')} for state in states]
+            view = states if a.verbose else [{k: state.get(k) for k in ('name', 'profile', 'model_id', 'group', 'role', 'pid', 'status', 'running_owned', 'port', 'ctx', 'memory_gib', 'log')} for state in states]
             try:
                 memory = {'available_gib_estimate': manager.memory_probe(), 'reserve_gib': manager.config.get('reserve_gib', 4)}
             except (OSError, ValueError, subprocess.SubprocessError) as error:
@@ -380,7 +430,9 @@ def main(argv=None):
             if a.dry_run:
                 old = manager.read(a.items[0])
                 print(json.dumps(manager.plan(a.items[1], a.port if a.port is not None else old['port'], a.ctx, settings), indent=2)); return 0
-            with manager.lock(): result = manager.switch(a.items[0], a.items[1], port=a.port, ctx=a.ctx, settings=settings, timeout=a.timeout)
+            stop_primary = a.stop_primary or (manager.plan(a.items[1], a.port, a.ctx, settings)['port']
+                                               == manager.config['profiles']['qwen38']['port'])
+            with manager.lock(): result = manager.switch(a.items[0], a.items[1], port=a.port, ctx=a.ctx, settings=settings, timeout=a.timeout, stop_primary=stop_primary)
         elif a.action == 'load-group' and len(a.items) == 1:
             if a.dry_run:
                 print(json.dumps(manager.group_plan(a.items[0]), indent=2)); return 0

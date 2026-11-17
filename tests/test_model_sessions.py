@@ -116,3 +116,15 @@ HTTPServer(('127.0.0.1',int(sys.argv[1])),Handler).serve_forever()
         self.config['groups']['pair']['members']['reviewer']['port'] = self.port
         with self.assertRaisesRegex(ValueError, 'distinct ports'):
             self.manager.group_plan('pair')
+
+    def test_model_identity_is_explicit_and_overridable_in_plan(self):
+        profile = self.config['profiles']['small']
+        profile['settings']['model_id'] = 'small-default'
+        profile['argv'].extend(['--alias', '{model_id}'])
+        profile['env'] = {'MODEL_NAME': '{model_id}'}
+        initial = self.manager.plan('small')
+        changed = self.manager.plan('small', settings={'model_id': 'research-collector'})
+        self.assertEqual(initial['model_id'], 'small-default')
+        self.assertEqual(changed['model_id'], 'research-collector')
+        self.assertEqual(changed['argv'][-1], 'research-collector')
+        self.assertEqual(changed['env']['MODEL_NAME'], 'research-collector')

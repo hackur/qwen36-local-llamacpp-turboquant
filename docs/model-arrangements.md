@@ -5,6 +5,9 @@ It can describe different model families and engines. The shipped presets are
 examples using existing artifacts, not a required set of models. No command
 below downloads a model or engine, discovers a paid provider, or activates routing.
 
+For the WebUI, API IDs, individual selection and the optional LiteLLM design,
+see [model selection](model-selection.md).
+
 ## Terms
 
 | Term | Meaning |
@@ -82,7 +85,8 @@ Its argv must actually honor the configured port and context placeholders.
 
 `--setting KEY=VALUE` overrides only keys already declared by that profile.
 The shipped independent profiles expose temperature (`temp`), top_k, top_p,
-repeat_penalty, reasoning and gpu_layers. Qwen38 delegates to the existing
+repeat_penalty, reasoning, gpu_layers and model_id. The API ID is included
+in list, launch plans and new session status; changing it affects future starts. Qwen38 delegates to the existing
 primary launcher and exposes its declared sampling, MTP, KV and agent settings.
 The managed primary pins artifact identity and clears undeclared external MCP
 configuration. Its unset_env list prevents inherited primary-runtime overrides
@@ -114,8 +118,8 @@ automatically lower the configured budget. Update budgets only after measuring.
 No speed improvement or concurrent-fit guarantee is claimed.
 
 Port conflicts fail before startup. Status reports owned sessions and known
-occupied configured ports that the manager does not own. The existing Qwen
-login service on :10501 is external: `unload`/`switch` cannot adopt it. Use its
+occupied configured ports that the manager does not own. The running Qwen
+server on :10501 is external: `unload`/`switch` cannot adopt it. Use its
 service controls only in a coordinated window. The legacy make switch command
 stops the primary stack and should not be confused with named-session switching.
 

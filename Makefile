@@ -66,7 +66,7 @@ start-all: ## Start the model server + compaction proxy in the background
 restart-all: ## Stop everything, then start the model server + proxy in the background
 	./scripts/stop-all.sh && ./scripts/start-all.sh $(M)
 
-switch: ## Stop + start a model profile: make switch M=<crow-9b|qwen38> (default M=qwen38)
+switch: ## Stop + start a model profile: make switch M=<crow-9b|qwen36-27b-heretic|qwen36-35b-a3b|qwen38> (default M=qwen38)
 	./scripts/switch-model.sh $(M)
 
 restart: ## Stop + background-start the model profile: make restart [M=<profile>]

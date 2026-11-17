@@ -7,6 +7,12 @@ at login and has `KeepAlive=true`, so launchd restarts it after a process exit.
 It manages only the model server on `:10501`; the optional Node compaction
 proxy on `:11500` is independent.
 
+Observed on 2026-11-04: the plist is registered, but the model job is not loaded;
+the healthy :10501 server currently runs outside launchd. No migration/restart
+was performed during verification. Use service-status to inspect current state
+and coordinate a maintenance window before changing ownership. See
+[functional verification](functional-verification.md).
+
 ## Lifecycle ownership
 
 The plist runs `start-turboquant.sh foreground`, which `exec`s `llama-server`

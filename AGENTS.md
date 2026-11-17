@@ -24,3 +24,7 @@ artifacts on a hotspot without approval. Do not restart Qwen or poker services
 to test changes. Run make check, make proxy-test and relevant dry-runs.
 Check public content and history for secrets before pushing. Publish only
 reviewed project changes; preserve ignored private artifacts locally.
+
+For one-model/multi-model arrangements, use configs/model-sessions.json and
+read docs/model-arrangements.md. Roles are declarative; never infer permission
+to route tasks or stop external services from a role label or a free port.

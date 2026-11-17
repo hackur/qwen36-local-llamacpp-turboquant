@@ -24,8 +24,10 @@ projectors must not be assumed to work with another model. See
 Qwen derivatives, and the [agent harness contract](docs/agent-harness.md)
 for the preferred OpenClaw browser route and source-preserving handoffs.
 Routing is explicit; adding a model or tool does not activate it.
-Use `python3 scripts/models.py list` and `start <profile>` for a shared
-foreground entry point. See the [engine normalization audit](docs/engine-normalization.md)
+Use `python3 scripts/models.py list` for configured profiles and role groups.
+`load`, `unload`, `switch`, `load-group` and `unload-group` manage explicitly
+owned background instances; `start` retains the foreground compatibility path.
+See [one-model and multi-model arrangements](docs/model-arrangements.md). See the [engine normalization audit](docs/engine-normalization.md)
 for source/build differences, safe unloading and upstream-port options.
 
 ## Quick start
@@ -124,6 +126,7 @@ the meaningful tests require this Mac, these GGUFs, Metal, and a cool chassis.
 
 ## Documentation
 
+- [Model arrangements, roles and lifecycle](docs/model-arrangements.md)
 - [Agent harness and OpenClaw browser workflow](docs/agent-harness.md)
 - [Experimental model profiles](docs/experimental-models.md)
 - [Architecture and feature flags](docs/architecture.md)

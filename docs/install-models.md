@@ -1,6 +1,6 @@
 # Install the Qwen3.8 artifacts
 
-The only supported pair is the LM Studio community mirror of Qwen3.8-27B:
+The primary profile uses the LM Studio community mirror of Qwen3.8-27B:
 
 ```text
 Qwen3.8-27B-Q8_0.gguf
@@ -35,5 +35,7 @@ huggingface-cli download lmstudio-community/Qwen3.8-27B-GGUF \
 MODELS_ROOT=/path/to/ggufs make model-link
 ```
 
-`make model-link` removes non-Qwen3.8 symlinks from this repository only. It
-never deletes the source GGUFs from LM Studio or a custom model store.
+`make model-link` updates only the two primary symlinks. It preserves other
+models and symlinks and refuses to replace real files. Other families and
+engines use [configured profiles and groups](model-arrangements.md); see also
+[existing experimental artifacts](experimental-models.md).

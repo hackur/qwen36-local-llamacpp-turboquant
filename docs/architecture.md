@@ -1,6 +1,7 @@
 # Architecture
 
-The harness can host multiple explicitly selected model profiles. The current
+The harness supports one foreground model, one managed background instance,
+or multiple explicitly configured role instances/groups. The current
 primary deployment has one model process and an optional lightweight proxy
 and classifier. Independent experiments use :10502; see
 [profiles](experimental-models.md) and [agent workflows](agent-harness.md).
@@ -46,3 +47,18 @@ disabled in the checked-in config. The local JEV classifier call in
 service. `make laya-start` launches the pinned Laya service; see [Laya](laya.md).
 `proxy/scripts/research.mjs` is a
 standalone research script, not an automatically available model tool.
+
+## Configurable arrangements
+
+`configs/model-sessions.json` defines engine-specific launch argv, artifacts,
+context and adjustable settings, estimated memory budgets, default ports and
+role groups. `scripts/model_sessions.py` owns the named process registry and
+checks ports, headroom and PID/start-time identity. The public entry point is
+`scripts/models.py`. The manager is not tied to the current family list;
+foreground `start` remains a compatibility path for the existing built-ins.
+
+Each managed instance has its own localhost endpoint and context. The proxy
+still targets one explicitly configured upstream; roles do not activate a router.
+Classifier and browser-tool execution remain separate host services/workflows.
+TurboQuant/MTP is a per-profile feature set, not a prerequisite for all models.
+See [model arrangements](model-arrangements.md) for implemented behavior and limits.

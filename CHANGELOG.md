@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-11-04 — Configurable model arrangements
+
+- Add data-driven engine profiles, per-instance context and settings, estimated
+  resource budgets, and role groups without automatic task routing.
+- Add named background load/unload/switch operations with owned-process checks,
+  bounded readiness, failure cleanup and rollback. Existing login services stay
+  external; foreground compatibility commands remain available.
+- Document one-model and multi-model workflows, browser-collector/reviewer
+  roles, and the difference between implemented lifecycle behavior and untested
+  real-model concurrency or the pending merged engine.
+- Preserve other models' symlinks and refuse replacement of real artifacts when
+  linking primary Qwen files. No source or model download is performed.
+
 ## 2026-11-04 — Local model harness
 
 - Broaden the project contract to model profiles, proxy, classifier, browser

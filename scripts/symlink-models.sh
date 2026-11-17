@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Link the only supported artifacts into ./models without copying 28 GiB.
-# Existing non-Qwen3.8 GGUF symlinks in this repository are pruned; their
-# source files in LM Studio or MODELS_ROOT are never modified.
+# Link the primary Qwen artifacts without copying weights.
+# Other models and symlinks are preserved. Existing real files are never replaced.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DRY_RUN=0
@@ -34,18 +33,13 @@ run() {
   exit 1
 }
 
-run mkdir -p "$REPO/models"
-shopt -s nullglob
-for link in "$REPO"/models/*.gguf; do
-  [[ -L "$link" ]] || continue
-  case "$(basename "$link")" in
-    qwen38-27b.gguf|qwen38-27b.mmproj.gguf) ;;
-    *)
-      echo "pruning legacy project symlink: ${link#$REPO/}"
-      run unlink "$link"
-      ;;
-  esac
+for target in "$WEIGHT_LINK" "$MMPROJ_LINK"; do
+  if [[ -e "$target" && ! -L "$target" ]]; then
+    echo "refusing to replace a real file or directory: $target" >&2
+    exit 1
+  fi
 done
+run mkdir -p "$REPO/models"
 
 run ln -sfn "$WEIGHT_SRC" "$WEIGHT_LINK"
 run ln -sfn "$MMPROJ_SRC" "$MMPROJ_LINK"
@@ -53,4 +47,4 @@ run ln -sfn "$MMPROJ_SRC" "$MMPROJ_LINK"
 echo "Qwen3.8 project artifacts:"
 echo "  models/qwen38-27b.gguf -> $WEIGHT_SRC"
 echo "  models/qwen38-27b.mmproj.gguf -> $MMPROJ_SRC"
-(( DRY_RUN )) && echo "No files were changed."
+if (( DRY_RUN )); then echo "No files were changed."; fi

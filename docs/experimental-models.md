@@ -1,4 +1,4 @@
-# Local model experiments
+# Independent local model profiles
 
 Run commands from the repository root:
 
@@ -97,3 +97,5 @@ the same arithmetic probe returned `2`, and a capital-city probe emitted
 [LiquidAI's author describes disabling thinking as unreliable](https://huggingface.co/LiquidAI/LFM3-1.7B/discussions/20).
 The launcher retains the native template and default reasoning behavior.
 Functional integration is verified; this is not a broad quality evaluation.
+
+For configurable named background instances, role groups and owned-session switching, use [model arrangements](model-arrangements.md). The foreground launcher here remains available.

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Report the canonical Qwen3.8 weights and vision projector.
+# List configured model profiles/groups; --primary shows primary artifacts.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ "${1:-}" != "--primary" ]]; then
+  exec python3 "$REPO/scripts/models.py" list "$@"
+fi
+shift
 source "$REPO/scripts/_common.sh"
 
 show_artifact() {
@@ -16,7 +20,7 @@ show_artifact() {
   printf '%-12s %-8s %s\n' "$label" "$size" "$real"
 }
 
-echo "Qwen3.8-27B Q8_0 (only supported model)"
+echo "Qwen3.8-27B Q8_0 (primary profile)"
 show_artifact "weights" "$MODEL_FILE"
 show_artifact "projector" "$MMPROJ_FILE"
 echo "configured   $CTX context tokens (check /props for the running server)"

@@ -7,25 +7,25 @@ profile must describe reasoning, context, GPU memory, tool and vision support
 and limitations. A classifier being available does not authorize routing.
 The proxy remains in shadow mode; optional enforcement remains opt-in.
 
-## Common model entry point
+## One model or multiple configured roles
+
+Profiles and groups live in `configs/model-sessions.json`, not a fixed manager
+model list. Profiles select their own engine, artifacts, flags, settings,
+context bounds, ports and estimated memory budgets. Groups assign role names
+and per-member overrides; they do not route requests or enable tools.
 
 ```bash
 python3 scripts/models.py list
-python3 scripts/models.py start lfm3-1.7b --dry-run
-python3 scripts/models.py start lfm3-1.7b
-# Ctrl+C unloads this foreground run before starting another model:
-python3 scripts/models.py start crow-9b
-python3 scripts/models.py start qwen38 --dry-run
+python3 scripts/models.py load lfm3-1.7b --name collector --ctx 8192 --setting temp=0.2 --dry-run
+python3 scripts/models.py load-group collector-reviewer --dry-run
+python3 scripts/models.py status
 ```
 
-Profiles: qwen38, lfm3-1.7b, crow-9b, mimo-9b, journalist-9b.
-This normalizes invocation, not the binaries. Qwen38 delegates to the existing
-TurboQuant launcher and its primary configuration (:10501); other models use
-the independent experimental launcher (:10502). Do not launch a second Qwen
-copy while the login service owns it. Use make service-status first and
-coordinate any downtime. No switch or test here stops an existing service.
-For already managed Qwen, use the existing service controls. Legacy make switch
-explicitly stops the primary stack; it is not the non-disruptive experiment path.
+See [model arrangements](model-arrangements.md) for actual load/unload/switch
+commands, per-instance endpoints, resource checks, rollback and extension to
+other preconfigured engines. The existing login-managed Qwen is external to
+this manager and is never adopted or stopped by it. The legacy `make switch`
+command stops the primary stack and requires coordinated downtime.
 
 ## Browser route: OpenClaw gateway
 

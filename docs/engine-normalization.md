@@ -1,6 +1,7 @@
 # Engine normalization audit — 2026-11-04
 
-The control interface is normalized by scripts/models.py, but the engines,
+The control interface and managed lifecycle are provided by scripts/models.py
+and configurable profiles/groups in configs/model-sessions.json. The engines,
 source revisions, flags and service lifecycle are deliberately not identical.
 
 | Profile | Source/build | Runtime and lifecycle |
@@ -11,6 +12,8 @@ source revisions, flags and service lifecycle are deliberately not identical.
 
 Use `python3 scripts/models.py list` and `start <profile> --dry-run` to inspect
 commands. Foreground Ctrl+C unloads the selected run; load another afterward.
+The managed load/unload/switch commands act only on their own named instances;
+see [arrangements](model-arrangements.md) for role groups and rollback.
 The shared launcher preserves existing services; it does not stop arbitrary
 servers to satisfy a switch. The running primary must be unloaded through its
 existing service controls during coordinated downtime, not by killing its PID
@@ -138,7 +141,7 @@ immediate baseline. No unresolved candidate code was published.
 | Three 9B models loading/inference/unload | Prior bounded checks passed | Not attempted |
 | Qwen 27B live operation | Existing PID preserved | No duplicate load or coordinated switch attempted |
 | Quantization/backend gates | Test binaries absent from existing build | Not run; no passing claims |
-| Automated load/unload/switch matrix | Not newly exercised | Not attempted |
+| Automated load/unload/switch matrix | Not exercised during the source probe; see later working-engine follow-up | Not attempted |
 
 Memory pressure reported only 16% free during this attempt, compared with the
 initial audit's 70%. Qwen and poker-related process IDs remained present. No
@@ -154,3 +157,14 @@ skipped or 0/0 cases do not establish correctness. Then validate bounded LFM3
 and 9B loads/inference/unloads serially. A Qwen 27B candidate load and an actual
 cross-model switch need a coordinated service window and a fresh memory check.
 Retain all existing engine pins, builds and service settings for rollback.
+
+
+## Managed lifecycle follow-up
+
+Named loads/unloads/switches and configurable role groups are now implemented
+above the separate engine builds. Focused stand-in checks cover those lifecycle
+operations and failure rollback. A later bounded real LFM3/Crow group load,
+owned-member switch to MiMo and group unload also passed without changing the
+original Qwen/poker processes. This does not change the candidate validation
+matrix above: no merged binary or candidate-engine load/switch was tested.
+See [model arrangements](model-arrangements.md) for the current interface.

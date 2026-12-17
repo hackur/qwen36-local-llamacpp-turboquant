@@ -14,6 +14,10 @@ MODEL_FILE="${MODEL_FILE:-$REPO/models/qwen38-27b.gguf}"
 MMPROJ_FILE="${MMPROJ_FILE-$REPO/models/qwen38-27b.mmproj.gguf}"
 TURBOQUANT_BIN="${TURBOQUANT_BIN:-$REPO/vendor/llama-cpp-turboquant/build/bin/llama-server}"
 MAINLINE_BIN="${MAINLINE_BIN:-$REPO/vendor/llama.cpp-mainline/build/bin/llama-server}"
+# Profiles may opt into a dedicated engine build (e.g. Inkling's upstream
+# v1.1.0 in .runtime/) instead of the TurboQuant fork that start-turboquant.sh
+# normally uses. Unset for every existing profile, so behavior is unchanged.
+: "${SERVER_BIN:=}"
 
 SAMPLING=(
   --temp "$TEMP"
@@ -52,6 +56,10 @@ ensure_port_free() {
 }
 
 ensure_no_other_llama_server() {
+  # switch-model.sh always stops the repo's own sessions first; this guard is
+  # only meaningful for servers it did not stop (unmanaged ports, models.py
+  # sessions owned elsewhere, the Inkling runtime, ...). ALLOW_STACK lets a
+  # caller deliberately stack a profile next to them.
   [[ "${ALLOW_STACK:-0}" == "1" ]] && return 0
   local self_pid=$$ pids=() pid
   while read -r pid _; do
@@ -232,6 +240,9 @@ list_pids_by_repo_cmd() {
   /bin/ps -axww -o pid=,command= | awk -v repo="$repo" '
     index($0, repo "/vendor/llama.cpp-mainline/build/bin/llama-server")     { print $1 }
     index($0, repo "/vendor/llama-cpp-turboquant/build/bin/llama-server")    { print $1 }
+    # Isolated per-model runtimes (.runtime/), e.g. the Inkling upstream
+    # v1.1.0 engine used by the inkling2-mini profile.
+    index($0, repo "/.runtime/") && index($0, "llama-server")                { print $1 }
   ' | sort -u
 }
 

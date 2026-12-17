@@ -18,8 +18,12 @@
   <key>EnvironmentVariables</key>
   <dict>
     <key>TURBO_LAYER_ADAPTIVE</key><string>1</string>
+    <!-- MODEL_PROFILE is the runtime profile selected by scripts/switch-model.sh
+         (configs/models/<profile>.env). start-turboquant.sh sources it at boot
+         so the surviving server always matches the last switch. -->
+    <key>MODEL_PROFILE</key><string>__PROFILE__</string>
   </dict>
 </dict>
 </plist>
 
-<!-- __REPO__ is replaced by scripts/service.sh register. See docs/service.md. -->
+<!-- __REPO__ and __PROFILE__ are replaced by scripts/service.sh register. See docs/service.md. -->

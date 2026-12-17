@@ -3,6 +3,10 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The launchd job always runs start-turboquant.sh foreground with the runtime
+# profile selected by scripts/switch-model.sh (default: qwen38). switch-model.sh
+# passes the selected profile here via MODEL_PROFILE before re-registering.
+MODEL_PROFILE="${MODEL_PROFILE:-qwen38}"
 source "$REPO/scripts/_common.sh"   # provides PORT
 LABEL=com.local.qwen3-8.turboquant
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
@@ -90,7 +94,10 @@ case "${1:-}" in
     # the server process). Re-registering never accumulates stale arguments.
     # Escape sed replacement metacharacters in the checkout path.
     escaped_repo="$(printf '%s' "$REPO" | sed 's/[&|\\]/\\&/g')"
-    sed "s|__REPO__|$escaped_repo|g" "$REPO/configs/launchd-plist.template" > "$PLIST"
+    # Escape sed replacement metacharacters in the profile name too (dots in
+    # profile names would otherwise be treated as regex groups).
+    escaped_profile="$(printf '%s' "$MODEL_PROFILE" | sed 's/[&|\\]/\\&/g')"
+    sed -e "s|__REPO__|$escaped_repo|g" -e "s|__PROFILE__|$escaped_profile|g" "$REPO/configs/launchd-plist.template" > "$PLIST"
     plutil -lint "$PLIST" >/dev/null
     echo "registered: $PLIST"
     if ! loaded; then ensure_port_available; launchctl bootstrap "$DOMAIN" "$PLIST"; fi

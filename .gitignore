@@ -3,6 +3,7 @@ logs/
 /models/
 snapshots/
 data/
+.runtime/
 
 benchmarks/results-*.json
 benchmarks/mem-*.csv

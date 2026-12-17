@@ -112,9 +112,12 @@ class StopProxyScannerTests(unittest.TestCase):
         # single source of truth stop-proxy.sh reads) vs proxy/config.yaml.
         runtime_env = (REPO / "configs" / "runtime.env").read_text()
         env_port = int(re.search(r'^: "\$\{PORT_PROXY:=(\d+)\}"', runtime_env, re.M).group(1))
-        import yaml  # available in the system python used by make check
-        cfg = yaml.safe_load((REPO / "proxy" / "config.yaml").read_text())
-        self.assertEqual(env_port, cfg["listen"]["port"])
+        proxy_config = (REPO / "proxy" / "config.yaml").read_text()
+        listen = re.search(r"^listen:\s*\n((?:^[ \t]+.*\n)+)", proxy_config, re.M)
+        self.assertIsNotNone(listen, "listen block not found in proxy config")
+        port = re.search(r"^[ \t]+port:\s*(\d+)\s*(?:#.*)?$", listen.group(1), re.M)
+        self.assertIsNotNone(port, "listen.port not found in proxy config")
+        self.assertEqual(env_port, int(port.group(1)))
 
     def test_two_phase_kill_discipline(self):
         common = (REPO / "scripts" / "_common.sh").read_text()

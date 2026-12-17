@@ -1,0 +1,163 @@
+# Next steps handoff — 2026-12-17
+
+Snapshot for starting a fresh conversation. Everything below was verified live
+on this date unless marked otherwise.
+
+## Project location and identity
+
+- Repo: the `qwen36-local-llamacpp-turboquant` checkout on this machine (branch `main`).
+- Local model harness: llama.cpp engines, model profiles, compaction proxy,
+  Laya classifier, agent/browser workflows. Source-of-truth docs live in
+  `docs/`; start with `README.md`, then `AGENTS.md` for working conventions.
+- Hardware: Apple M3 Max, 64 GiB unified memory, macOS 27.2.1 (build 26B131).
+- Voice summaries (optional): the sibling `local-voice-studio` checkout —
+  `./voice say "..." --live`.
+
+## Current runtime state (verified 2026-12-17)
+
+| Service | Port | State |
+| --- | --- | --- |
+| Model server (`:10501`) | 10501 | UP — launchd job `com.local.qwen3-8.turboquant`, profile `qwen4-35b-a3b-unbound-q4km` (Qwen4-35B-A3B-Unbound Q4_K_M, isolated `.runtime/llama.cpp-qwen4-v1.1.1` engine), alias `qwen4-35b-a3b-unbound-q4km-local`, 262,144 ctx |
+| Compaction proxy | 11500 | UP — mode `shadow`, JEV gate on (local-only → Laya). Started manually this session; see caveat below |
+| Laya classifier | 18000 | UP — typed-decisions checkpoint, CPU |
+| Baseline | 10500 | down (expected) |
+
+- The launchd job is profile-aware: the plist carries `MODEL_PROFILE`, so
+  reboots/crash restarts return to the last switched profile. Check with
+  `scripts/service.sh status`.
+- Proxy caveat: `./scripts/proxy.sh start` (and `make proxy-start`) detach via
+  a subshell that died with its parent in this session's sandboxed shell; the
+  working invocation was running `node src/index.js` from `proxy/` as a
+  persistent background process. If the proxy is down at pickup time, just
+  restart it and confirm with `curl http://127.0.0.1:11500/proxy/info`.
+
+## Git state
+
+- Working tree clean; last commit `deaf7ef` (docs refresh).
+- `main` is **9 commits ahead of origin/main**, unpushed:
+  - `81a2dfe` feat(profiles): four new switch-model env files
+    (inkling2-mini, nanbeige4-3b-q8, qwen4-35b-a3b-q4km,
+    qwen4-35b-a3b-unbound-q4km)
+  - `2e84ee4` feat(sessions): matching managed profiles in
+    `configs/model-sessions.json` (:10504–:10507)
+  - `54fab2b` feat(switch): profile-aware launchd service + stop-everything
+    switch rewrite (`MODEL_PROFILE`, `SERVER_BIN`, `.runtime/` process scan)
+  - `b79b16b` test: PyYAML-free proxy port parse; ignore `.runtime/`
+  - `e34f226` docs: qwen4-local.md + nanbeige4-3b-local.md setup guides
+  - `c077f98` chore: privacy scrub of tree files (home paths, sk- false positive)
+  - `deaf7ef` docs: full documentation refresh across 32 files
+  - plus pre-existing `ee1fe29`, `9e62124` (heretic profile commits)
+- **Push decision pending:** `scripts/privacy-scan.sh` passes on the current
+  tree but still flags home-directory path strings inside the already-pushed
+  history commits `ee1fe29`/`9e62124`. Either push as-is or rewrite those two
+  commits and force-push first. Do not force-push without explicit approval.
+- Pre-push discipline (from CONTRIBUTING.md): `make preflight`, `make check`,
+  `make proxy-test`, `git diff --check`, privacy scan.
+
+## Proxy round-trip evidence (2026-12-17)
+
+Two bounded requests through `:11500` using the live profile's alias:
+
+1. Plain text: model returned exactly `PROXY_OK` in 3.5 s; telemetry record
+   written to `~/.cache/qwen-compact/logs/2026-12-17.jsonl` (shadow mode,
+   orig==rewritten tokens).
+2. Tools-bearing request with a fake prior tool call: model emitted a proper
+   `grep_search` tool_call with reasoning; classifier answered
+   `jev_route=compact` (conf 0.07) and `tool_filter` choice `search`
+   (conf 0.123, gate needs ≥0.6 → `passes:false`, recorded only).
+
+Conclusion: proxy → upstream → model → telemetry path is fully functional in
+shadow mode against a non-Qwen3.8 profile.
+
+## What to do next, in priority order
+
+### 1. Push (blocked on two decisions)
+
+- Decide the history-scrub question above.
+- Run the pre-push gate, then `git push origin main`.
+
+### 2. First real managed loads of the new profiles
+
+The launchd switch route has been exercised live for all four new models, but
+the `scripts/models.py` managed-session routes are dry-run verified only:
+
+```bash
+cd "$REPO"   # the repository checkout root
+python3 scripts/models.py load qwen4-35b-a3b-q4km --name qwen4 --dry-run
+python3 scripts/models.py load qwen4-35b-a3b-q4km --name qwen4
+# then /health, bounded text completion, image prompt on :10505; record
+# text and vision results separately. Repeat for the unbound (:10506) and
+# nanbeige (:10507) managed profiles.
+```
+
+Before each load: unload other sessions, recheck memory pressure (profiles
+enforce their `memory_gib` + 4 GiB reserve). Afterwards decide on the optional
+Qwen4 MTP sidecar (`--spec-type draft-mtp` with the Q4_0 sidecar) per
+`docs/qwen4-local.md`. Update `TODO.md` and the readiness sections of
+`docs/qwen4-local.md` / `docs/nanbeige4-3b-local.md` when done.
+
+### 3. Proxy soak + tool_filter tuning (the live TODO item)
+
+- Soak shadow mode against real traffic; telemetry lands in
+  `~/.cache/qwen-compact/logs/<UTC-date>.jsonl`.
+- Retune `tool_filter.taxonomy` in `proxy/config.yaml`: current labels are
+  generic Claude-style names (`Read`, `Grep`, `Glob`, `Edit`, `Write`,
+  `MultiEdit`, `Bash`, `Fetch`, `WebSearch`) that do NOT match this harness's
+  actual tool names (`read_file`, `grep_search`, `file_glob_search`,
+  `write_file`, `edit_file`, `exec_shell_command`, ...). That mismatch is why
+  passes are rare (1/15 in existing telemetry; 0/2 in the new records).
+- Tune the confidence gate (default 0.6) once real distributions exist;
+  `scripts/analyze-watermarks.py` + `make analyze-watermarks` for watermark
+  work after a full week of traffic. Only then consider `enforce`, gated by
+  `proxy/eval/replay.py` and `proxy/eval/needle.py`.
+- See `docs/laya.md` (Tool-set routing) and `docs/compaction-strategy.md`.
+
+### 4. Remaining backlog (TODO.md)
+
+- Cool-chassis N=5 adaptive-MTP vs no-MTP benchmark using
+  `benchmarks/suites/qwen38-features.yaml` (requires switching back to qwen38).
+- Recheck TurboQuant VRAM-regression issue #308 before any engine upgrade.
+- Rename repo/directory off the legacy `qwen36` slug (needs explicit approval).
+
+### 5. Known small defects worth fixing opportunistically
+
+- `tests/test_launchers.py` is not env-hermetic: exported shell vars
+  (`MODEL_PROFILE`, `SERVER_BIN`, ...) leak into dry-runs and fail tests.
+  Fix by clearing/locking the environment inside `run_launcher`.
+- `scripts/status.sh` / `scripts/info.sh` label :10501 as "Qwen3.8 full
+  runtime" regardless of the active profile (the fetched model alias is
+  correct; only the label is stale).
+- Editor configs (`configs/continue.json`, `configs/opencode.json`) and
+  `proxy/config.yaml`'s summarizer model string are pinned to
+  `qwen3.8-local`; they only match while the qwen38 profile runs. Decide
+  whether to track the switched profile or document them as qwen38-only.
+- `scripts/proxy.sh start` detach fragility noted above (works in a normal
+  terminal; died under this session's sandboxed shell).
+
+## Key paths cheat-sheet
+
+| What | Path |
+| --- | --- |
+| Profile env files (switch route) | `configs/models/*.env` |
+| Managed sessions registry | `configs/model-sessions.json`, state in ignored `data/model-sessions/` |
+| Runtime defaults | `configs/runtime.env` |
+| Engine pins | `configs/upstream.env`; isolated builds under `.runtime/` (gitignored) |
+| launchd template / service | `configs/launchd-plist.template`, `scripts/service.sh` |
+| Switch script | `scripts/switch-model.sh` (`make switch M=<profile>`) |
+| Proxy | `proxy/` (config `proxy/config.yaml`, tests `proxy/tests/`, evals `proxy/eval/`) |
+| Proxy telemetry | `~/.cache/qwen-compact/logs/*.jsonl`; rehydration store `~/.cache/qwen-compact/tool-results/` |
+| Laya service | `scripts/laya.sh`, `scripts/laya-server.py`, logs `logs/laya.log` |
+| Model server logs | `logs/qwen38.log` (manual starts), `logs/launchd.out` / `logs/launchd.err` (launchd job) |
+| Docs index | `README.md` → `docs/`; per-model guides: `docs/qwen4-local.md`, `docs/nanbeige4-3b-local.md`, `docs/experimental-models.md` |
+| Validation gates | `make check`, `make proxy-test`, `make preflight`, `scripts/privacy-scan.sh` |
+
+## Working conventions (from AGENTS.md)
+
+- Read `docs/agent-harness.md`, `docs/experimental-models.md`,
+  `docs/service.md` before changing or switching runtimes.
+- Preserve existing uncommitted work, models, captured sources and services;
+  do not restart Qwen/poker/Laya services just to test changes.
+- Keep per-model architecture, MTP, KV and projector capabilities explicit;
+  never assume one profile's flags carry over to another.
+- No hosted CI; all validation is local. Publish only reviewed changes and
+  scan history for secrets before pushing.

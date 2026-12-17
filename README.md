@@ -177,6 +177,7 @@ the meaningful tests require this Mac, these GGUFs, Metal, and a cool chassis.
 - [System info and observed runtime state](docs/system-info.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Primary sources](docs/references.md)
+- [Next-steps handoff snapshot](docs/next-steps-handoff.md)
 - Historical: [script & lifecycle audit 2026-10-26](docs/script-audit-2026-10-26.md)
 
 ## Hardware

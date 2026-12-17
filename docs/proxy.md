@@ -1,10 +1,14 @@
 # Compaction proxy
 
-The optional Node proxy listens on `:11500` and forwards to the Qwen3.8
-runtime on `:10501`. Start it separately, then point a client at `:11500`.
-`make start` and the checked-in editor configs use `:10501` directly. This
-Node proxy is distinct from llama.cpp's WebUI MCP CORS proxy enabled by
-`--agent`. It preserves OpenAI-compatible streaming and tool calls.
+The optional Node proxy listens on `:11500` and forwards to whatever model
+server runs on `:10501` — by default the Qwen3.8 runtime, but after a profile
+switch any profile using port 10501 (the summarizer's configured
+`qwen3.8-local` model string then needs updating in `proxy/config.yaml`, and
+clients should send the switched profile's alias). Start it separately, then
+point a client at `:11500`. `make start` and the checked-in editor configs use
+`:10501` directly. This Node proxy is distinct from llama.cpp's WebUI MCP CORS
+proxy enabled by `--agent`. It preserves OpenAI-compatible streaming and tool
+calls.
 
 ```bash
 make proxy-install

@@ -51,10 +51,13 @@ KV types, tool support and projectors remain per-profile capabilities.
 
 The collector-reviewer preset uses LFM3 on :10502 and Crow on :10503. The
 single-reviewer preset uses Crow on :10502. They therefore conflict if loaded
-unchanged at the same time. The primary Qwen server at :10501 is external
+unchanged at the same time. The launchd primary server at :10501 is external
 to the manager and cannot be adopted, unloaded or switched by these commands.
-See [arrangements and ownership](model-arrangements.md) before using legacy
-make switch / make stop controls, which operate on the primary stack.
+See [arrangements and ownership](model-arrangements.md) before using the
+`make switch` / `scripts/switch-model.sh` controls: a switch stops everything
+this repo runs (including managed sessions bound to the incoming profile's
+port) and restarts the chosen profile under launchd, while `make stop` tears
+down the whole primary stack.
 
 ## Names and the current WebUI
 
@@ -65,6 +68,17 @@ make switch / make stop controls, which operate on the primary stack.
 | crow-9b | crow-9b-local | Pinned mainline | 10502 |
 | mimo-9b | mimo-9b-local | Pinned mainline | 10502 |
 | journalist-9b | journalist-9b-local | Pinned mainline | 10502 |
+| inkling2-mini-q3 | inkling2-mini-q3-local | Isolated upstream v1.1.0 (`.runtime/`) | 10504 |
+| qwen4-35b-a3b-q4km | qwen4-35b-a3b-q4km-local | Isolated upstream v1.1.1 Metal (`.runtime/`) | 10505 |
+| qwen4-35b-a3b-unbound-q4km | qwen4-35b-a3b-unbound-q4km-local | Isolated upstream v1.1.1 Metal (`.runtime/`) | 10506 |
+| nanbeige4-3b-q8 | nanbeige4-3b-q8-local | Pinned mainline (nanbeige arch) | 10507 |
+
+The launchd primary route (`scripts/switch-model.sh`, always port 10501)
+additionally exposes the env-file profiles `qwen36-27b-heretic`,
+`qwen36-35b-a3b`, `agents-a1-mtp-working`, `inkling2-mini`,
+`nanbeige4-3b-q8`, `qwen4-35b-a3b-q4km` and
+`qwen4-35b-a3b-unbound-q4km`; see [service controls](service.md) for the
+switch mechanics and the per-model setup guides linked from the README.
 
 Default ports are alternatives, not an instruction to load every profile.
 Managed profile IDs are declared as settings.model_id and passed through to
@@ -93,7 +107,9 @@ independently selected engine builds has not been demonstrated.
 configs/opencode.json also currently lists only Qwen direct/proxy providers;
 those Qwen labels do not rename the independent LFM3/9B profiles. The :11500
 compaction proxy is optional, currently stopped, and is not a multi-model router.
-The running Qwen alias is intentionally retained to preserve client bindings.
+While the qwen38 profile runs, its alias is retained to preserve client
+bindings; after a switch, :10501 advertises the switched profile's alias and
+clients must target that id (verify with GET /v1/models).
 
 ## Optional LiteLLM front door: proposed, not active
 

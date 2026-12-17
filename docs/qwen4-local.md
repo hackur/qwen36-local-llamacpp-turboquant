@@ -53,13 +53,16 @@ The engine checkout/build, model, projector and both launch profiles are
 prepared. All four stock artifacts match their pinned byte counts and
 SHA-256 hashes in `models/qwen4-35b-a3b/artifacts.lock.json`. Both the
 `switch-model.sh` env route and managed profile pass non-loading dry-runs.
-The model server has not been started; actual loading, text inference and
-vision inference remain pending. Before the first load, unload other model
-sessions and recheck memory pressure. The managed profile enforces its 48 GiB
-estimate plus the configured 4 GiB reserve.
 
-After other models have been stopped and a real load is intended, the bounded
-managed-profile commands are:
+The stock profile has since been loaded live through the launchd switch route
+(logs under `logs/launchd.out`): it reached `model loaded` at 262,144 context
+with the Q8_0 projector and served sustained inference (hundreds of timed
+eval tasks) before being switched away. A bounded text/vision acceptance pass
+and the managed-profile route remain pending; before a managed load, unload
+other model sessions and recheck memory pressure — the profile enforces its
+48 GiB estimate plus the configured 4 GiB reserve.
+
+The bounded managed-profile commands are:
 
 ```bash
 python3 scripts/models.py load qwen4-35b-a3b-q4km --name qwen4 --dry-run
@@ -91,6 +94,14 @@ localhost-only built-in agent tools and standard q8_0 KV. The Q4_K_M files
 include the updated MTP layer, but MTP speculative decoding remains off until
 base text and image inference are checked.
 
+The Unbound profile is the current live primary (switched 2026-12-15, still
+running at last observation): it loads at 262,144 context with the reused Q8_0
+projector and has served heavy sustained inference through `:10501`. Its
+first-load shutdown also logged a benign-looking Metal teardown assert
+(`GGML_ASSERT([rsets->data count] == 0)` in `ggml-metal-device.m`) during
+process exit; the same assert appears on clean stops of every engine build here
+and did not affect subsequent loads.
+
 After its files are downloaded and verified, switch the launchd-managed
 primary with:
 
@@ -98,9 +109,11 @@ primary with:
 ./scripts/switch-model.sh qwen4-35b-a3b-unbound-q4km
 ```
 
-The switch script stops repo model servers before starting the chosen profile.
-Run it only after the other model sessions have been stopped and the switch
-window is intended.
+The switch script stops everything this repo runs — proxy, launchd job, all
+vendor and `.runtime/` llama-servers, and managed sessions bound to the
+incoming profile's port — then starts the chosen profile under launchd with
+`MODEL_PROFILE` set, so reboots and crash restarts return to it. Run it only
+when a whole-stack switch window is intended; see [service controls](service.md).
 
 The Reddit post's benchmark claims and architecture notes are in its [model
 card](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF). The model is

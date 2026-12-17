@@ -23,3 +23,9 @@ make audit-offline
 The expected result is one localhost listening socket and no established
 non-loopback socket owned by llama-server. Model and projector files must
 already be local; build and model download are online preparation steps.
+
+`make start-offline` runs the built-in Qwen3.8 defaults. To prove offline
+behavior for another profile, switch to it first and launch with the same
+clear overrides, e.g. `AGENT=0 MCP_CONFIG= MODEL_PROFILE=<profile>
+./scripts/start-turboquant.sh`; the profile env file then supplies weights,
+engine and sampling while agent tools and the MCP proxy stay off.

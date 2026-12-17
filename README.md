@@ -5,9 +5,14 @@ engines, model profiles, the compaction proxy, optional Laya classifier,
 browser workflows and agent handoff conventions. Past, present and future
 models belong here with explicit compatibility and validation records.
 
-The current primary profile is **Qwen3.8-27B Q8_0** on Apple Silicon through
+The default primary profile is **Qwen3.8-27B Q8_0** on Apple Silicon through
 the pinned TurboQuant llama.cpp fork. The model server listens on `:10501`; an optional
 Node compaction proxy can listen on `:11500` when started separately.
+`scripts/switch-model.sh <profile>` replaces whatever runs on `:10501` with any
+other configured profile (Qwen3.6 variants, Qwen4-35B-A3B and its Unbound
+finetune, Inkling 2 Mini, Nanbeige4.3-3B, Crow 9B) under the same launchd job,
+so the selected model survives reboots. See
+[model selection](docs/model-selection.md) for the full profile table.
 
 The default runtime on `http://127.0.0.1:10501` enables:
 
@@ -37,7 +42,7 @@ for source/build differences, safe unloading and upstream-port options.
 brew install cmake jq
 make model-link       # links existing LM Studio Qwen3.8 artifacts
 make build            # builds the pinned Metal engines
-make preflight        # checks artifacts and every required server flag
+make preflight        # checks Qwen3.8 artifacts, engine pins and required flags
 make start            # background full runtime
 make open             # native llama.cpp WebUI
 ```
@@ -48,9 +53,12 @@ so killing `llama-server` alone causes a restart. `make stop` also stops the
 agent and leaves its registration in place. See [service controls](docs/service.md)
 for registration, restart, and removal.
 
-The plist runs the launcher in `foreground` mode, so the launchd job's PID is
-`llama-server` itself: launchd owns the full lifecycle (signals, crash
-restarts) and no shell stays parent of the server. Start/stop/restart for each
+The plist runs the launcher in `foreground` mode with `MODEL_PROFILE` set to
+the last switched profile, so the launchd job's PID is `llama-server` itself:
+launchd owns the full lifecycle (signals, crash restarts) and no shell stays
+parent of the server — reboots and crashes come back on that profile. Plain
+`make start`/`make stop` bypass the job and always use the built-in Qwen3.8
+defaults. Start/stop/restart for each
 server:
 
 | Server | Start | Stop | Restart |
@@ -62,14 +70,25 @@ server:
 
 `make start-all [M=<profile>]` brings up model + proxy together (`LAYA=1`
 adds the classifier); `make restart-all` is `make stop` + `make start-all`.
-`make switch M=<crow-9b|qwen36-27b-heretic|qwen36-35b-a3b|qwen38>` swaps
-model profiles; add `--with-proxy` to the script (`scripts/switch-model.sh`)
-to bring the proxy back up against the new model alias.
+`make switch M=<profile>` (or `./scripts/switch-model.sh <profile>`) swaps
+model profiles: it stops everything this repo runs — proxy, launchd job, all
+repo llama-servers and port-colliding managed sessions — then starts the
+chosen profile under the launchd agent with `MODEL_PROFILE` set, so crash
+restarts and reboots come back on the model you last switched to. Add
+`--with-proxy` to also bring the proxy back up against the new model alias.
+Available profiles are every `configs/models/*.env` name plus the built-in
+`qwen38` default; `scripts/switch-model.sh --help` lists them.
 
 The Heretic variant (`qwen36-27b-heretic`) is a Qwen3.6-27B uncensored
 code finetune with F32 vision projector, MTP disabled, reasoning-preserve
 off. The 35B-A3B (`qwen36-35b-a3b`) retains MTP and full feature parity with
 the primary profile. Both run on port 10501 via the TurboQuant engine.
+`agents-a1-mtp-working` is a lightweight Tribbler Agents-A1 Q4_K_M profile
+(LM Studio weights, text-only, MTP off). The Qwen4 profiles, Inkling 2 Mini
+and Nanbeige4.3-3B use other engines and are documented in
+[qwen4-local](docs/qwen4-local.md),
+[experimental-models](docs/experimental-models.md) and
+[nanbeige4-3b-local](docs/nanbeige4-3b-local.md).
 
 Finder users can double-click `Qwen3.8.command`.
 
@@ -137,18 +156,28 @@ the meaningful tests require this Mac, these GGUFs, Metal, and a cool chassis.
 - [Observed functional verification](docs/functional-verification.md)
 - [Agent harness and OpenClaw browser workflow](docs/agent-harness.md)
 - [Experimental model profiles](docs/experimental-models.md)
+- [Qwen4-35B-A3B local setup](docs/qwen4-local.md)
+- [Qwen4 Unbound local setup](docs/qwen4-local.md#qwen4-35b-a3b-unbound)
+- [Nanbeige4.3-3B local setup](docs/nanbeige4-3b-local.md)
 - [Single-engine consolidation plan: all profiles on upstream v0.9.0](docs/single-engine-consolidation.md)
 - [Architecture and feature flags](docs/architecture.md)
 - [Usage and API examples](docs/usage.md)
+- [HTTP API surface](docs/api.md)
+- [Terminal chat client](docs/demo-chat.md)
 - [macOS service controls](docs/service.md)
 - [Vision](docs/multimodal.md)
 - [MTP](docs/speculative-decoding.md)
 - [Agent tools and MCP](docs/mcp-integration.md)
+- [Offline mode and validation](docs/offline-mode.md) / [offline validation procedure](docs/offline-validation.md)
 - [Benchmarking](docs/benchmarking-discipline.md)
 - [Compaction proxy](docs/proxy.md)
+- [Compaction strategy and watermarks](docs/compaction-strategy.md) / [watermark tuning](docs/watermark-tuning.md)
+- [Proxy hook/middleware contract](docs/hooks-middleware.md)
 - [Upstream pins and research](docs/upstream-tracking.md)
+- [System info and observed runtime state](docs/system-info.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Primary sources](docs/references.md)
+- Historical: [script & lifecycle audit 2026-10-26](docs/script-audit-2026-10-26.md)
 
 ## Hardware
 

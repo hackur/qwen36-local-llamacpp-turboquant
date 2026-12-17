@@ -26,7 +26,13 @@ The optional proxy is a separate process and uses shadow mode with local Laya.
 `configs/runtime.env` owns runtime defaults. `scripts/_common.sh` converts them
 to one command array and validates every nonstandard flag against the selected
 binary's `--help` output before launch. `scripts/start-turboquant.sh` adds the
-TurboQuant cache and MTP flags. `scripts/start-baseline.sh` uses the same model,
+TurboQuant cache and MTP flags — unless a profile env file sets `SERVER_BIN`,
+which runs that build instead and skips the fork-only turbo3 requirement. The
+launchd job carries `MODEL_PROFILE` (rendered by `scripts/service.sh register`
+from `configs/launchd-plist.template`), so `start-turboquant.sh` sources the
+matching `configs/models/<profile>.env` at every boot or crash restart;
+`scripts/switch-model.sh` selects that profile and owns the stop-everything /
+re-register cycle. `scripts/start-baseline.sh` uses the same model,
 projector, feature flags, and sampling through mainline llama.cpp while removing
 MTP and using f16 KV.
 

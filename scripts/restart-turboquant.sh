@@ -12,8 +12,10 @@
 #   3. bounded health wait on :$PORT.
 #
 # Requires the macOS login agent: run 'make service-register' once (or
-# 'make install-launchd'). Other profiles (crow-9b) have no launchd template;
-# for those, restart with the manual pattern:
+# 'make install-launchd'). This script restarts whichever profile the plist
+# already carries (default qwen38). To switch to a different profile, use
+# scripts/switch-model.sh <profile>, which re-registers the job with that
+# profile's MODEL_PROFILE; for a one-off manual start outside launchd:
 #   source configs/models/crow-9b.env
 #   ( ./scripts/start-turboquant.sh >> logs/qwen38.log 2>&1 & disown ) >/dev/null 2>&1
 #

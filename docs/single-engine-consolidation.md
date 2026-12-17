@@ -4,6 +4,16 @@ Status: plan only, written 2026-11-07. Nothing in this document has been
 built, downloaded or changed yet. Existing engine pins, binaries and
 services stay as they are until the decision gate at the end is passed.
 
+**Scope note (2026-12-16):** four profiles were added after this plan was
+written and are outside its five-profile scope: `inkling2-mini-q3` (isolated
+upstream v1.1.0 build), `qwen4-35b-a3b-q4km` and
+`qwen4-35b-a3b-unbound-q4km` (isolated upstream v1.1.1 builds) and
+`nanbeige4-3b-q8` (pinned mainline vendor build). They already run on newer
+upstream engines than the v0.9.0 candidate, so a future consolidation should
+evaluate them against whatever engine wins the gate rather than repointing
+them blindly; see [upstream tracking](upstream-tracking.md) for the isolated
+`.runtime/` builds.
+
 ## Goal
 
 Run every model profile in this repo from one engine binary: the newest

@@ -17,11 +17,13 @@ Two profiles were added:
 
 - `nanbeige4-3b-q8` in `configs/models/nanbeige4-3b-q8.env` — the
   launchd-managed primary route used by `scripts/switch-model.sh`. It serves on
-  port 10501 with the alias `nanbeige4-3b-q8-local`, 65536 context, all layers
-  on Metal, built-in agent tools, metrics and reasoning preservation.
+  port 10501 with the alias `nanbeige4-3b-q8-local`, 480,000-token context (the
+  env file's `CTX`; lower it toward the publisher's 65,536 example if memory is
+  tight), all layers on Metal, built-in agent tools, metrics and reasoning
+  preservation.
 - `nanbeige4-3b-q8` in `configs/model-sessions.json` — a managed background
-  session for `scripts/models.py`. It uses port 10507 and the same alias, so it
-  can run next to the primary without colliding.
+  session for `scripts/models.py`. It uses port 10507, 65,536 context and the
+  same alias, so it can run next to the primary without colliding.
 
 Both use the official `Nanbeige/Nanbeige4.3-3B-GGUF` Q8_0 file under
 `models/nanbeige4-3b/`:
@@ -80,6 +82,17 @@ python3 scripts/models.py unload nanbeige
 Then check `http://127.0.0.1:10501/health` (primary route) or
 `http://127.0.0.1:10507/health` (managed session) and a bounded chat completion
 against the OpenAI-compatible endpoint with model `nanbeige4-3b-q8-local`.
+
+## Observed state
+
+The launchd switch route has been exercised live (logs under `logs/launchd.out`):
+the profile loaded repeatedly at both 65,536 and 480,000 context and served
+real inference — including an 80K-token prompt processed at ~13.9 ms/token with
+a 127-token generation at ~135 ms/token on the 480K load. Requests larger than
+the loaded context are rejected cleanly (`send_error ... exceeds the available
+context size`). Clean stops log the same benign Metal teardown assert seen on
+the other engine builds here. The managed-session route remains dry-run verified
+only.
 
 ## References
 

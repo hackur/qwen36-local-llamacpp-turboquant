@@ -20,3 +20,25 @@ therefore move only when the full 262K Metal profile still fits and behaves.
 Mainline exists as a same-artifact control. TurboQuant is the production engine
 because the project depends on turbo3 V cache and the fork's adaptive/chained
 MTP implementation.
+
+## Isolated per-model engines (not upstream.env pins)
+
+Profiles that need an architecture neither pinned engine carries run their own
+build under ignored `.runtime/`, selected by `SERVER_BIN` in the profile env
+file rather than by `configs/upstream.env`:
+
+- **Inkling 2 Mini** — upstream llama.cpp v1.1.0 source build at
+  `.runtime/llama.cpp-inkling` (commit `171527522610996f5f0acf12334e185156ca8f44`,
+  Release, GGML_METAL=ON); provenance in `data/inkling2/artifacts.lock.json`.
+- **Qwen4-35B-A3B (stock and Unbound)** — upstream llama.cpp v1.1.1 source
+  build at `.runtime/llama.cpp-qwen4-v1.1.1` (commit
+  `1579b02545274244eb159d204218d8dfab37baf0`, Release, GGML_METAL=ON);
+  first stable release with `qwen4exp` support. See
+  [qwen4-local.md](qwen4-local.md).
+- **Nanbeige4.3-3B** — no new build: the pinned mainline checkout already
+  carries the nanbeige architecture; see
+  [nanbeige4-3b-local.md](nanbeige4-3b-local.md).
+
+These builds are compiled separately and left untouched by `make upgrade`;
+the acceptance policy above applies when their versions are deliberately
+moved.

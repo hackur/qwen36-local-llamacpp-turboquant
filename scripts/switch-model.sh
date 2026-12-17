@@ -22,9 +22,11 @@
 #   --restart     No-op: switching ALWAYS stops everything and starts the
 #                 chosen profile. Accepted for explicitness.
 #   --with-proxy  Also restart the compaction proxy after the model comes up
-#                 (proxy.sh start). The proxy expects the running model alias:
-#                 qwen38 -> qwen3.8-local, crow-9b -> crow-9b-local. Clients
-#                 pointed at :11500 keep working after a switch.
+#                 (proxy.sh start). The proxy forwards to whatever serves
+#                 :10501, but its configured summarizer model string and the
+#                 client request's model field expect the running alias
+#                 (qwen38 -> qwen3.8-local, crow-9b -> crow-9b-local, ...);
+#                 update proxy/config.yaml when switching to another profile.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"

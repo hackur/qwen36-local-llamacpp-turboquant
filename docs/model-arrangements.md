@@ -97,9 +97,11 @@ Native presets use a --help parse preflight; the primary uses its launcher
 New engines must declare an appropriate non-loading dry_run_flag if available.
 
 Current presets deliberately use different compatible binaries: official LFM3,
-pinned mainline for the 9B models, and TurboQuant for Qwen27B. MTP, turbo KV,
-projectors and agent tools are enabled only by the profiles that declare them.
-The future merged upstream/TurboQuant candidate remains blocked as recorded in
+pinned mainline for the 9B models and Nanbeige4.3-3B, TurboQuant for Qwen27B,
+and isolated upstream builds under `.runtime/` for Inkling 2 Mini (v1.1.0) and
+the two Qwen4 profiles (v1.1.1). MTP, turbo KV, projectors and agent tools are
+enabled only by the profiles that declare them. The future merged
+upstream/TurboQuant candidate remains blocked as recorded in
 [the engine audit](engine-normalization.md); it is not used here.
 
 For private/local overrides copy the configuration under ignored data/ and use
@@ -118,10 +120,13 @@ automatically lower the configured budget. Update budgets only after measuring.
 No speed improvement or concurrent-fit guarantee is claimed.
 
 Port conflicts fail before startup. Status reports owned sessions and known
-occupied configured ports that the manager does not own. The running Qwen
+occupied configured ports that the manager does not own. The launchd primary
 server on :10501 is external: `unload`/`switch` cannot adopt it. Use its
-service controls only in a coordinated window. The legacy make switch command
-stops the primary stack and should not be confused with named-session switching.
+service controls only in a coordinated window. `scripts/switch-model.sh`
+(the `make switch` target) is a different operation: it stops everything this
+repo runs — including managed sessions bound to the incoming profile's port —
+and restarts the chosen profile under launchd; do not confuse it with
+named-session switching.
 
 The POSIX manager records PID, process-group identity and start time under
 ignored data/model-sessions/, serializes mutations with a lock, and signals only
@@ -158,5 +163,7 @@ unchanged. Logs and exact plans are under ignored logs/model-arrangements/.
 This establishes that particular lifecycle/configuration combination, not
 sustained throughput, universal concurrency or exact memory budgets. Qwen 27B
 takeover, other cross-engine combinations and the merged-engine candidate remain
-untested here and require coordinated validation. The full upstream transfer
+untested here and require coordinated validation. The Inkling, Qwen4 and
+Nanbeige managed profiles have passed plan/dry-run inspection only; their first
+real loads are pending (see their setup guides). The full upstream transfer
 remains paused.

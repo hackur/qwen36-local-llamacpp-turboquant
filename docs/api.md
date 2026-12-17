@@ -12,8 +12,12 @@ The server listens on `http://127.0.0.1:10501`.
 | `GET /metrics` | Prometheus metrics; enabled by default |
 | `GET/POST /tools` | WebUI tool registry and invocation when tools are enabled |
 
-The advertised model identifier is `qwen3.8-local`. The proxy, editor configs,
-benchmarks, and examples use that identifier consistently.
+The default runtime advertises `qwen3.8-local`; the proxy, editor configs,
+benchmarks, and examples use that identifier consistently. After a profile
+switch the same endpoint advertises that profile's alias instead (for example
+`qwen4-35b-a3b-unbound-q4km-local` or `nanbeige4-3b-q8-local`) — verify with
+`GET /v1/models` before sending work; see [model selection](model-selection.md)
+for the full alias table.
 
 The optional Node proxy listens on `http://127.0.0.1:11500` only after
 `make proxy-start`. It forwards other paths and adds `GET /proxy/info`. Its

@@ -1,5 +1,10 @@
 # Script & Server Lifecycle Audit — 2026-10-26
 
+> Historical record of the 2026-10-26 audit and its fixes. Since then
+> `switch-model.sh` became a stop-everything + launchd re-register operation
+> with a profile-aware plist (`MODEL_PROFILE`); current behavior is documented
+> in [service.md](service.md) and the README, not here.
+
 Scope: `scripts/*.sh` + `Makefile` + `proxy/` lifecycle. Goal: one canonical way to
 start / stop / restart / observe each server (turboquant, baseline, proxy, laya),
 no duplicated logic, no stale or broken paths.

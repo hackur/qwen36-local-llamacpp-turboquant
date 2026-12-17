@@ -23,9 +23,11 @@ python3 scripts/models.py status
 
 See [model arrangements](model-arrangements.md) for actual load/unload/switch
 commands, per-instance endpoints, resource checks, rollback and extension to
-other preconfigured engines. The existing login-managed Qwen is external to
-this manager and is never adopted or stopped by it. The legacy `make switch`
-command stops the primary stack and requires coordinated downtime.
+other preconfigured engines. The login-managed primary server is external to
+this manager and is never adopted by it. `scripts/switch-model.sh` (the
+`make switch` target) stops everything this repo runs — managed sessions
+included — and restarts the chosen profile under launchd; it requires a
+coordinated window, not just the primary stack.
 
 ## Browser route: OpenClaw gateway
 

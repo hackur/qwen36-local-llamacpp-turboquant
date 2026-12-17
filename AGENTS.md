@@ -1,8 +1,10 @@
 # Local model harness instructions
 
 This repository is the source of truth for local llama.cpp engines, model
-profiles, proxy, classifier and agent workflows. Read docs/agent-harness.md
-and docs/experimental-models.md before changing or switching runtimes.
+profiles, proxy, classifier and agent workflows. Read docs/agent-harness.md,
+docs/experimental-models.md and docs/service.md before changing or switching
+runtimes; `scripts/switch-model.sh` stops everything this repo runs and
+re-registers the launchd job with the chosen profile's MODEL_PROFILE.
 Preserve existing uncommitted work, models, captured sources and services.
 Keep per-model architecture, MTP, KV and projector capabilities explicit.
 

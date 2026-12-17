@@ -9,15 +9,25 @@ source revisions, flags and service lifecycle are deliberately not identical.
 | qwen38 (27B Q8_0) | TurboQuant cfd7bde3f4f740d08d68a2dfcf4200b24af988fd | configs/runtime.env; :10501; q8_0 K/turbo3 V; adaptive chained MTP; BF16 projector; existing login agent or foreground |
 | lfm3-1.7b Q8_0 | Official b11960 / 8642541b255bfb5dc39cd351a178be09013a55d6 | independent launcher :10502; f16 KV; native template; default thinking; no MTP/projector/agent tools |
 | Crow, MiMo and Journalist 9B | Mainline 95b8e33e16bb9a60de780a70930ebf729db6a90a | independent launcher :10502; f16 KV; text-only; no MTP/projector/agent tools |
+| Inkling 2 Mini UD-Q3_K_XL | Upstream v1.1.0 / 17152752 (isolated `.runtime/llama.cpp-inkling`) | managed session :10504 or launchd switch route; q8_0 KV; vision; DSpark drafter present but unused |
+| Qwen4-35B-A3B Q4_K_M (+ Unbound) | Upstream v1.1.1 / 1579b025 (isolated `.runtime/llama.cpp-qwen4-v1.1.1`) | managed sessions :10505/:10506 or launchd switch route; q8_0 KV; vision; agent tools; MTP off |
+| Nanbeige4.3-3B Q8_0 | Mainline 95b8e33e1 (pinned vendor build, nanbeige arch) | managed session :10507 or launchd switch route; q8_0 KV; text-only; agent tools |
+
+The three later rows were added after this audit (2026-11-28 through
+2026-12-08); their setup guides are [experimental-models](experimental-models.md),
+[qwen4-local](qwen4-local.md) and [nanbeige4-3b-local](nanbeige4-3b-local.md),
+and the isolated builds are tracked in [upstream tracking](upstream-tracking.md).
 
 Use `python3 scripts/models.py list` and `start <profile> --dry-run` to inspect
 commands. Foreground Ctrl+C unloads the selected run; load another afterward.
 The managed load/unload/switch commands act only on their own named instances;
 see [arrangements](model-arrangements.md) for role groups and rollback.
 The shared launcher preserves existing services; it does not stop arbitrary
-servers to satisfy a switch. The running primary must be unloaded through its
-existing service controls during coordinated downtime, not by killing its PID
-while KeepAlive remains active. Legacy make switch stops the primary stack.
+servers to satisfy a managed-session switch. The running primary must be
+stopped through its service controls during coordinated downtime, not by
+killing its PID while KeepAlive remains active. `scripts/switch-model.sh` (the
+`make switch` target) is the deliberate whole-stack operation: it stops every
+repo server and session, then restarts the chosen profile under launchd.
 No automatic routing or enforcement was enabled by this normalization.
 
 ## Upstream and fork inspection

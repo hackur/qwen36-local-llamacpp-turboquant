@@ -1,5 +1,12 @@
 # Observed functional verification — 2026-11-04
 
+> Dated record of the 2026-11-04 verification pass. The Inkling 2 Mini check
+> (2026-11-28) is recorded in [experimental-models](experimental-models.md);
+> the Qwen4 and Nanbeige profiles were prepared and dry-run verified but not
+> yet live-loaded (see [qwen4-local](qwen4-local.md) and
+> [nanbeige4-3b-local](nanbeige4-3b-local.md)); the profile-aware launchd job
+> was exercised live on 2026-12-15/16 (see [system-info](system-info.md)).
+
 These are bounded local checks of the installed engines and current harness.
 They do not establish model quality, sustained performance or universal memory
 fit. The running Qwen, poker and classifier processes were preserved. No source

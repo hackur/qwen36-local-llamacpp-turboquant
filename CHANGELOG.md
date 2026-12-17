@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-16 — Profile-aware launchd service and four new model profiles
+
+- Make the macOS login agent profile-aware: `configs/launchd-plist.template`
+  carries `MODEL_PROFILE`, `scripts/service.sh register` renders it into the
+  plist, and `scripts/start-turboquant.sh` sources the matching
+  `configs/models/<profile>.env` at every boot or crash restart. A profile
+  may set `SERVER_BIN` to run an engine other than the TurboQuant fork
+  (skipping the fork-only turbo3 help check accordingly).
+- Rework `scripts/switch-model.sh`: a switch now stops everything this repo
+  runs — proxy, launchd job, all vendor and `.runtime/` llama-servers, and
+  managed sessions bound to the incoming profile's port — then starts the
+  chosen profile under launchd with `MODEL_PROFILE` set, so reboots and crash
+  restarts return to the last selected model. `_common.sh`'s process scan now
+  covers isolated `.runtime/` engine builds.
+- Add four switch profiles (`configs/models/*.env`) and matching managed
+  sessions (`configs/model-sessions.json`): Inkling 2 Mini UD-Q3_K_XL on an
+  isolated upstream v1.1.0 build (:10504 managed), stock Qwen4-35B-A3B Q4_K_M
+  and its Unbound finetune on an isolated upstream v1.1.1 Metal build
+  (:10505/:10506 managed, 256K context), and Nanbeige4.3-3B Q8_0 on the
+  pinned mainline vendor build (:10507 managed). All also run as launchd
+  primaries on :10501 through the switch script.
+- Document the new profiles in `docs/qwen4-local.md` and
+  `docs/nanbeige4-3b-local.md`; extend `docs/experimental-models.md` with the
+  Inkling switch route. Update README, model-selection (full profile table),
+  service, usage, architecture, troubleshooting, api, demo-chat, multimodal,
+  speculative-decoding, offline-mode, install-models, benchmarking,
+  system-info, references and upstream-tracking for the profile-aware service
+  and the new engines; note the post-plan profiles in the single-engine
+  consolidation status.
+- Tests: `test_stop_scripts.py` parses `proxy/config.yaml`'s listen port
+  without importing PyYAML. `.gitignore` adds `.runtime/` for the isolated
+  per-model engine builds.
+
 ## 2026-11-07 — Single-engine consolidation plan
 
 - Add `docs/single-engine-consolidation.md`: research and a two-route plan

@@ -1,0 +1,71 @@
+# Approved family literals — the only places scripts/, Makefile, proxy/src and
+# tests/ may name a model family (pattern: qwen3[68]|qwen3\.8).
+#
+# Format: one entry per line, either
+#   <path>:<line-number>  <reason>
+# or
+#   <path-prefix>/        <reason — whole subtree approved>
+# Blank lines and # comments are ignored. When a literal is fixed or removed,
+# delete its entry; when new code legitimately needs a family name (a built-in
+# default branch, a compat symlink), add an entry with the reason in the same
+# commit. See NORMALIZATION-TASKLIST.md task 11 and NORMALIZATION-PLAN.md
+# target state 2.
+
+scripts/active-profile.sh:15        comment documenting the resolution fallback
+scripts/active-profile.sh:61        resolution fallback: built-in default profile name
+scripts/service.sh:7                comment documenting the MODEL_PROFILE default
+scripts/service.sh:9                MODEL_PROFILE default for bare service.sh calls
+scripts/start-all.sh:8              usage comment naming the two accepted forms
+scripts/start-all.sh:26             built-in profile branch (qwen38/27b alias)
+scripts/start-all.sh:36             built-in profile branch dispatches restart-turboquant
+scripts/restart-turboquant.sh:18    comment documenting the built-in profile branch
+scripts/restart-turboquant.sh:39    built-in profile branch (qwen38/27b alias)
+scripts/start-turboquant.sh:13      comment documenting the built-in defaults layer
+scripts/start-turboquant.sh:19      built-in profile guard (qwen38/27b alias)
+scripts/start-turboquant.sh:57      comment about the compat log symlink name
+scripts/start-turboquant.sh:61      creates the logs/qwen38.log compat symlink
+scripts/start-baseline.sh:54        comment about the compat log symlink name
+scripts/start-baseline.sh:57        creates the logs/qwen38-baseline.log compat symlink
+scripts/rotate-logs.sh:11           comment about historical compat symlink names
+scripts/rotate-logs.sh:17           rotation keeps the compat symlink names
+scripts/rotate-logs.sh:25           recreates the compat symlinks after rotation
+scripts/_common.sh:7                comment describing the defaults layering order
+scripts/_common.sh:24               built-in model weight path (qwen38 profile)
+scripts/_common.sh:25               built-in projector weight path (qwen38 profile)
+scripts/symlink-models.sh:14        links models/qwen38-27b.gguf (built-in weights)
+scripts/symlink-models.sh:15        links models/qwen38-27b.mmproj.gguf
+scripts/symlink-models.sh:48        echo of the created weight link
+scripts/symlink-models.sh:49        echo of the created projector link
+scripts/switch-model.sh:7           usage comment for the built-in profile
+scripts/switch-model.sh:9           comment documenting the built-in default profile
+scripts/switch-model.sh:29          flag help showing alias examples
+scripts/switch-model.sh:39          usage line listing the built-in profile
+scripts/switch-model.sh:57          built-in profile branch (no env file)
+scripts/switch-model.sh:64          comment about where the built-in profile's PORT comes from
+scripts/render-client-configs.sh:31 comment about the built-in profile's env-less layout
+scripts/demo-chat.py:358            dataclass field default; always overwritten by resolve_model_alias before any request
+scripts/synthesize-telemetry.py:100 synthetic-record default alias (overridable via --model)
+scripts/synthesize-telemetry.py:139 synthetic-record default alias (overridable via --model)
+scripts/synthesize-telemetry.py:174 argparse default for --model
+
+Makefile:69                         switch help names the built-in profile option
+Makefile:94                         bench-suite help names the default suite file
+Makefile:95                         default SUITE path benchmarks/suites/qwen38-features.yaml
+Makefile:102                        default SUITE path (bench-tui branch)
+
+tests/test_bench_orchestration.py:37   test name references the legacy suite file
+tests/test_bench_orchestration.py:43   exercises benchmarks/suites/qwen38-features.yaml
+tests/test_bench_orchestration.py:50   asserts validator output for that suite file
+tests/test_bench_orchestration.py:56   reads that suite file directly
+tests/test_experimental_models.py:66   fixture env pins the built-in alias on purpose
+tests/test_experimental_models.py:82   asserts the built-in alias is absent from a command
+tests/test_active_profile.py:51        test name for the qwen38 fallback behavior
+tests/test_active_profile.py:58        asserts active-profile.sh prints the qwen38 fallback
+tests/test_defaults_split.py:18        docstring describing the runtime.env layer
+tests/test_defaults_split.py:50        test name for the qwen38 layer guard
+tests/test_model_links.py:29           expects the canonical models/qwen38-27b.gguf link
+tests/test_launchers.py:17             temp fixture weight file name
+tests/test_launchers.py:18             temp fixture projector file name
+tests/test_launchers.py:74             test name for the built-in profile features
+tests/test_launchers.py:89             asserts the built-in alias flag in dry-run output
+tests/test_no_family_literals.py:39    this guard's own pattern string names the families

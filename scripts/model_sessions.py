@@ -92,6 +92,28 @@ class Sessions:
         self.memory_probe = memory_probe
         self.children = {}
 
+    def primary_port(self):
+        """Port of the launchd-managed primary profile.
+
+        Declared as `primary_profile` in the session config when present;
+        otherwise falls back to the profile bound to the harness default port
+        (configs/defaults.env PORT, historically 10501). Never hardcodes a
+        model-family name."""
+        name = self.config.get('primary_profile')
+        profiles = self.config.get('profiles', {})
+        if name and name in profiles:
+            return int(profiles[name]['port'])
+        default_port = 10501
+        defaults_env = ROOT / 'configs' / 'defaults.env'
+        if defaults_env.is_file():
+            m = re.search(r'^: "\$\{PORT:=(\d+)\}"', defaults_env.read_text(), re.M)
+            if m:
+                default_port = int(m.group(1))
+        for profile in profiles.values():
+            if int(profile['port']) == default_port:
+                return default_port
+        return default_port
+
     @contextmanager
     def lock(self):
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -171,7 +193,7 @@ class Sessions:
             raise ValueError(f'insufficient estimated headroom: {available:.1f} GiB available, {required:.1f} GiB required including reserve')
 
     def stop_primary_stack(self):
-        """Stop the launchd-managed Qwen primary so a session may take its port.
+        """Stop the launchd-managed primary model server so a session may take its port.
 
         Delegates to scripts/stop-all.sh (the same two-phase, verifying stop
         used by make stop): the launchd job, the proxy, and any repo
@@ -189,7 +211,7 @@ class Sessions:
         return result.returncode
 
     def restore_primary_stack(self):
-        """Restart the Qwen primary after a failed coordinated switch.
+        """Restart the primary model server after a failed coordinated switch.
 
         Best effort: if the launchd login agent is registered it is (re)loaded
         and owns the server from there; otherwise the primary is simply gone
@@ -203,9 +225,9 @@ class Sessions:
             result = subprocess.run(['bash', str(ROOT / 'scripts' / 'service.sh'), 'start'],
                                     cwd=ROOT, capture_output=True, text=True, timeout=60)
             if result.returncode:
-                print('error: failed to restore the Qwen primary launchd job; run: make service-start', file=sys.stderr)
+                print('error: failed to restore the primary launchd job; run: make service-start', file=sys.stderr)
                 return
-        print('note: Qwen primary not restored (launchd agent not registered); restart it with: make start', file=sys.stderr)
+        print('note: primary not restored (launchd agent not registered); restart it with: make start', file=sys.stderr)
 
     def stop_child(self, child):
         # A direct Popen child cannot have its PID reused before it is reaped.
@@ -299,7 +321,7 @@ class Sessions:
     def switch(self, name, profile, *, port=None, ctx=None, settings=None, timeout=60, stop_primary=False):
         """Switch a running session to another profile.
 
-        With stop_primary=True the launchd Qwen primary stack is stopped first
+        With stop_primary=True the launchd primary stack is stopped first
         (and restored on failure), so a session may move onto the primary
         port. This is a coordinated takeover: while the operation runs, nothing
         serves the primary port."""
@@ -453,7 +475,7 @@ def main(argv=None):
                 old = manager.read(a.items[0])
                 print(json.dumps(manager.plan(a.items[1], a.port if a.port is not None else old['port'], a.ctx, settings), indent=2)); return 0
             stop_primary = a.stop_primary or (manager.plan(a.items[1], a.port, a.ctx, settings)['port']
-                                               == manager.config['profiles']['qwen38']['port'])
+                                               == manager.primary_port())
             with manager.lock(): result = manager.switch(a.items[0], a.items[1], port=a.port, ctx=a.ctx, settings=settings, timeout=a.timeout, stop_primary=stop_primary)
         elif a.action == 'load-group' and len(a.items) == 1:
             if a.dry_run:

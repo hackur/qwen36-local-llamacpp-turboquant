@@ -59,21 +59,29 @@ rewrite.
 
 ## Phases
 
-### Phase 0 — Freeze the baseline (no behavior change)
+### Phase 0 — Freeze the baseline (no behavior change) — DONE 2026-12-18
 
-- Run the full gate (`make check`, `make proxy-test`, privacy scan) on a clean
-  tree and record the result here. All later phases diff against this.
+- Full gate on a clean tree: `make proxy-test` 154/154; unittest discover
+  75/75 OK; privacy scan passes on the tree after scrubbing four private
+  paths from docs/next-steps-handoff.md (commit 4815f91). History scan still
+  flags ef7be28c98a1-era handoff content — resolved by the same scrub for
+  future pushes; the ee1fe29/9e62124 rewrite decision remains open.
 - Inventory appendix below: every hardcoded reference, classified as
   *rename*, *derive-at-runtime*, *keep-as-data*, or *approved exception*.
+- Work happens on branch `refactor/normalization`.
 
-### Phase 1 — Active-profile pointer (the keystone)
+### Phase 1 — Active-profile pointer (the keystone) — DONE 2026-12-18
 
-- `scripts/switch-model.sh` and `scripts/service.sh register` write the
-  selected profile name to gitignored `data/active-profile`.
-- New helper `scripts/active-profile.sh` (or a flag on status/info): prints
-  the live profile by preferring the launchd job's environment, falling back
-  to the pointer file, then to `curl :10501/props` alias matching against
-  `configs/models/*.env` aliases.
+- `scripts/service.sh register` mirrors the selected profile to gitignored
+  `data/active-profile` (switch-model.sh routes through register, so both
+  paths are covered). Verified live: re-registering the current job rewrote
+  the mirror with `qwen4-35b-a3b-unbound-q4km`.
+- New helper `scripts/active-profile.sh`: resolves override env → loaded
+  launchd job's MODEL_PROFILE → mirror file → `qwen38` fallback; `--write`
+  refreshes the mirror. Verified against the live job (correct profile) and
+  with the mirror removed (job path wins).
+- Tests: `tests/test_active_profile.py` (override, mirror write/read,
+  documented fallback string). 3/3 OK.
 - Nothing consumes it yet; phases 2–4 switch over one at a time.
 
 ### Phase 2 — Status/labels/log names (user-visible lies first)

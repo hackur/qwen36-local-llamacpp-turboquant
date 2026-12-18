@@ -99,7 +99,12 @@ case "${1:-}" in
     escaped_profile="$(printf '%s' "$MODEL_PROFILE" | sed 's/[&|\\]/\\&/g')"
     sed -e "s|__REPO__|$escaped_repo|g" -e "s|__PROFILE__|$escaped_profile|g" "$REPO/configs/launchd-plist.template" > "$PLIST"
     plutil -lint "$PLIST" >/dev/null
-    echo "registered: $PLIST"
+    # Mirror the selected profile to gitignored data/active-profile so cheap
+    # consumers can read it without launchctl. The job environment remains the
+    # source of truth; scripts/active-profile.sh prefers it over this mirror.
+    mkdir -p "$REPO/data"
+    printf '%s\n' "$MODEL_PROFILE" > "$REPO/data/active-profile"
+    echo "registered: $PLIST (profile: $MODEL_PROFILE)"
     if ! loaded; then ensure_port_available; launchctl bootstrap "$DOMAIN" "$PLIST"; fi
     echo "loaded: $TARGET"
     ;;

@@ -353,6 +353,9 @@ class State:
     think: str  # "on" | "off" | "auto"
     port: int
     max_history_chars: int
+    # Model alias advertised by the live server; resolved in main() from
+    # /v1/models so the client follows whichever profile is active.
+    model: str = "qwen3.8-local"
 
 
 def dispatch_slash(line: str, state: State) -> Tuple[bool, bool]:
@@ -431,7 +434,7 @@ _HELP_TEXT = """\
 
 def build_request_body(state: State, history: History) -> dict:
     body: dict = {
-        "model": "qwen3.8-local",
+        "model": state.model,
         "stream": True,
         "stream_options": {"include_usage": True},
         "messages": history.to_messages(),
@@ -529,6 +532,16 @@ def health_check(port: int) -> bool:
         return False
 
 
+def resolve_model_alias(port: int) -> Optional[str]:
+    """Read the alias the live server advertises; None when unreachable."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=5) as r:
+            data = json.load(r)
+        return data["data"][0]["id"]
+    except (urllib.error.URLError, OSError, KeyError, IndexError, ValueError):
+        return None
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -561,11 +574,19 @@ def main(argv: Optional[List[str]] = None) -> int:
             file=sys.stderr,
         )
         return 1
+    alias = resolve_model_alias(args.port)
+    if alias is None:
+        print(
+            f"cannot read model alias from :{args.port}/v1/models",
+            file=sys.stderr,
+        )
+        return 1
     state = State(
         history=History(system=args.system),
         think=args.think,
         port=args.port,
         max_history_chars=args.max_history_chars,
+        model=alias,
     )
     return repl(state)
 

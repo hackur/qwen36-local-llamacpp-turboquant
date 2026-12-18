@@ -63,9 +63,16 @@ class Control:
         return actions
 
 
-def http_chat(port, prompt, max_tokens, timeout=600):
+def resolve_alias(port):
+    """Read the model alias a listening server advertises (any profile)."""
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/models")
+    raw = urllib.request.urlopen(req, timeout=10).read().decode()
+    return json.loads(raw)["data"][0]["id"]
+
+
+def http_chat(port, prompt, max_tokens, timeout=600, model=None):
     body = json.dumps({
-        "model": "qwen3.8-local",
+        "model": model or resolve_alias(port),
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": max_tokens,
         "temperature": 0.7,
@@ -118,9 +125,12 @@ def bench_side(job, side_key, events, raw_runs, control, abort_flag):
 
     wait_solo(port, other_port, events, job_id, side_tag)
 
-    events.emit(phase="warming", job=job_id, side=side_tag, label=label, port=port)
+    # Resolve the alias from whichever server actually listens on this side,
+    # so A/B suites work for any active profile without editing labels.
+    model = resolve_alias(port)
+    events.emit(phase="warming", job=job_id, side=side_tag, label=label, port=port, model=model)
     try:
-        http_chat(port, prompt, max_tokens)
+        http_chat(port, prompt, max_tokens, model=model)
     except (urllib.error.URLError, urllib.error.HTTPError, OSError, json.JSONDecodeError) as e:
         raise RuntimeError(f"warmup failed on {side_tag} (:{port}): {e}")
 
@@ -131,7 +141,7 @@ def bench_side(job, side_key, events, raw_runs, control, abort_flag):
                 abort_flag["stopped"] = True
                 return None
         try:
-            resp = http_chat(port, prompt, max_tokens)
+            resp = http_chat(port, prompt, max_tokens, model=model)
         except (urllib.error.URLError, urllib.error.HTTPError, OSError, json.JSONDecodeError) as e:
             raise RuntimeError(f"run {i} failed on {side_tag} (:{port}): {e}")
         timings = resp.get("timings", {}) or {}

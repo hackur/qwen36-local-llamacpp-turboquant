@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Local Qwen3.8 ten-problem acceptance check.
+"""Local ten-problem acceptance check against the running model server.
 
 Each problem has a `check(output)` predicate. Any failed request or answer makes
-the process fail so this can be used as a real local release gate.
+the process fail so this can be used as a real local release gate. The target
+alias is read from the live server's /v1/models, whatever profile runs.
 Usage:  python3 scripts/mini-eval.py [<port>]
 """
 import json
@@ -11,9 +12,16 @@ import sys
 import time
 import urllib.request
 
+def resolve_alias(port):
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=5) as r:
+        data = json.load(r)
+    return data["data"][0]["id"]
+
+ALIAS = None  # set in main() from the live server
+
 def call(port, prompt, max_tokens=400, think=False):
     body = json.dumps({
-        "model": "qwen3.8-local",
+        "model": ALIAS,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": max_tokens,
         # Qwen3.8's published thinking/non-thinking sampling differs. Reasoning
@@ -58,12 +66,17 @@ PROBLEMS = [
 ]
 
 def main():
+    global ALIAS
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 10501
     try:
         urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2)
     except Exception as exc:
-        raise SystemExit(f"Qwen3.8 is not healthy on :{port}: {exc}") from exc
-    print(f"Mini-eval against :{port}\n")
+        raise SystemExit(f"model server is not healthy on :{port}: {exc}") from exc
+    try:
+        ALIAS = resolve_alias(port)
+    except Exception as exc:
+        raise SystemExit(f"cannot read model alias from :{port}/v1/models: {exc}") from exc
+    print(f"Mini-eval against :{port} (model {ALIAS})\n")
     pass_count = 0
     thinking_cases = {1, 2, 4, 8}
     t0 = time.time()

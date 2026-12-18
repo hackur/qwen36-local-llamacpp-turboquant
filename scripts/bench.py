@@ -8,9 +8,16 @@ PROMPT = ("Explain in detail how transformer attention mechanisms work. "
           "Cover self-attention, multi-head attention, key-query-value matrices, "
           "and positional encoding. Write at least 400 words.")
 
+ALIAS = None  # set in __main__ from the live server's /v1/models
+
+def resolve_alias(port):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/models")
+    raw = urllib.request.urlopen(req, timeout=10).read().decode()
+    return json.loads(raw)["data"][0]["id"]
+
 def call(port, prompt, max_tokens=500, think=False):
     body = json.dumps({
-        "model": "qwen3.8-local",
+        "model": ALIAS,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": max_tokens,
         "chat_template_kwargs": {"enable_thinking": think},
@@ -48,4 +55,8 @@ if __name__ == "__main__":
     runs = int(sys.argv[3]) if len(sys.argv) > 3 else 5
     if runs < 1:
         raise SystemExit("runs must be at least 1")
+    try:
+        ALIAS = resolve_alias(port)
+    except Exception as exc:
+        raise SystemExit(f"cannot read model alias from :{port}/v1/models: {exc}")
     bench(port, label, runs)

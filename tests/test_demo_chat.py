@@ -317,6 +317,14 @@ class _FakeHandler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
             return
+        if self.path == "/v1/models":
+            body = json.dumps({"object": "list", "data": [
+                {"id": "fake-local", "object": "model"}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers(); self.wfile.write(body)
+            return
         self.send_error(404)
 
     def do_POST(self):

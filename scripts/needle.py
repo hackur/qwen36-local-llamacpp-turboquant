@@ -35,9 +35,16 @@ def _target(s):
         raise argparse.ArgumentTypeError(f"target_tokens must be >= 1 (got {v})")
     return v
 
+ALIAS = None  # set in main() from the live server's /v1/models
+
+def resolve_alias(port):
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=5) as r:
+        data = json.load(r)
+    return data["data"][0]["id"]
+
 def call(port, prompt, max_tokens=80, timeout=600):
     body = json.dumps({
-        "model": "qwen3.8-local",
+        "model": ALIAS,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": max_tokens,
         "temperature": 0.0,
@@ -58,6 +65,7 @@ def server_ctx(port):
         return 0
 
 def main():
+    global ALIAS
     ap = argparse.ArgumentParser(
         prog="needle.py",
         description="Needle-in-haystack at long context.",
@@ -70,6 +78,11 @@ def main():
                     help="needle depth percent, 0..100 (default: 50)")
     args = ap.parse_args()
     target, port, depth = args.target, args.port, args.depth
+
+    try:
+        ALIAS = resolve_alias(port)
+    except Exception as exc:
+        raise SystemExit(f"cannot read model alias from :{port}/v1/models: {exc}") from exc
 
     # Clamp target to ~80% of server's loaded context (leave room for instructions + reply)
     loaded_ctx = server_ctx(port)

@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Send a generated image to the unified Qwen3.8 runtime and verify that the
-# same endpoint used for text can perform multimodal inference.
+# Send a generated image to the running model server and verify that the same
+# endpoint used for text can perform multimodal inference.
 set -euo pipefail
 PORT="${PORT:-10501}"
 IMG="${1:-}"
+
+# Target the alias the live server actually advertises, whatever profile runs.
+ALIAS="$(curl -sf --max-time 2 "http://127.0.0.1:$PORT/v1/models" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2>/dev/null || true)"
+[[ -n "$ALIAS" ]] || { echo "cannot read model alias from :$PORT/v1/models" >&2; exit 1; }
 
 if [[ -z "$IMG" ]]; then
   # Make a 32×32 red PNG via Python so we don't need an image on disk.
@@ -35,8 +40,8 @@ echo "▶ sending image to :$PORT (base64 length: ${#B64})"
 
 curl -s "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H "Content-Type: application/json" \
-  -d "$(jq -nc --arg img "data:image/png;base64,$B64" '
-    {model:"qwen3.8-local",
+  -d "$(jq -nc --arg img "data:image/png;base64,$B64" --arg m "$ALIAS" '
+    {model:$m,
      messages:[{role:"user", content:[
        {type:"text", text:"What dominant color is this image?"},
        {type:"image_url", image_url:{url:$img}}

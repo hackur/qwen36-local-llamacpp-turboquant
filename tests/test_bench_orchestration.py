@@ -5,12 +5,20 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+try:
+    import yaml  # noqa: F401
+    HAS_YAML = True
+except ImportError:
+    HAS_YAML = False
+
 
 REPO = Path(__file__).resolve().parents[1]
 
 
 class BenchOrchestrationTests(unittest.TestCase):
     def test_all_checked_in_suites_validate(self):
+        if not HAS_YAML:
+            self.skipTest("PyYAML not available under this interpreter")
         # Every suite in benchmarks/suites/ must pass the schema validator, so
         # new family-neutral suites cannot rot unnoticed.
         suites = sorted((REPO / "benchmarks" / "suites").glob("*.yaml"))
@@ -35,6 +43,8 @@ class BenchOrchestrationTests(unittest.TestCase):
                                 f"family literal leaked into smoke suite: {line}")
 
     def test_qwen38_suite_validates_and_has_no_legacy_model(self):
+        if not HAS_YAML:
+            self.skipTest("PyYAML not available under this interpreter")
         result = subprocess.run(
             [
                 sys.executable,

@@ -53,10 +53,10 @@ Makefile:94                         bench-suite help names the default suite fil
 Makefile:95                         default SUITE path benchmarks/suites/qwen38-features.yaml
 Makefile:102                        default SUITE path (bench-tui branch)
 
-tests/test_bench_orchestration.py:37   test name references the legacy suite file
-tests/test_bench_orchestration.py:43   exercises benchmarks/suites/qwen38-features.yaml
-tests/test_bench_orchestration.py:50   asserts validator output for that suite file
-tests/test_bench_orchestration.py:56   reads that suite file directly
+tests/test_bench_orchestration.py:45   test name references the legacy suite file
+tests/test_bench_orchestration.py:53   exercises benchmarks/suites/qwen38-features.yaml
+tests/test_bench_orchestration.py:60   asserts validator output for that suite file
+tests/test_bench_orchestration.py:66   reads that suite file directly
 tests/test_experimental_models.py:66   fixture env pins the built-in alias on purpose
 tests/test_experimental_models.py:82   asserts the built-in alias is absent from a command
 tests/test_active_profile.py:51        test name for the qwen38 fallback behavior
@@ -69,3 +69,11 @@ tests/test_launchers.py:18             temp fixture projector file name
 tests/test_launchers.py:74             test name for the built-in profile features
 tests/test_launchers.py:89             asserts the built-in alias flag in dry-run output
 tests/test_no_family_literals.py:39    this guard's own pattern string names the families
+tests/test_profile_dryruns.py:57        comment naming the qwen38 layer
+tests/test_profile_dryruns.py:72        built-in weight path fallback
+tests/test_profile_dryruns.py:73        built-in projector path fallback
+tests/test_profile_dryruns.py:106       docstring naming the built-in profile
+tests/test_profile_dryruns.py:156       default profile argument value
+tests/test_profile_dryruns.py:228       test name for the built-in profile
+tests/test_profile_dryruns.py:231       dry-run call with built-in profile
+tests/test_profile_dryruns.py:232       assertion label naming the built-in profile

@@ -1,0 +1,172 @@
+# Normalization plan — from "Qwen harness" to a local AI tool stack
+
+Drafted 2026-12-18. Goal: make the repository read as a general **local AI
+tool harness** (model servers, compaction proxy, classifier routing, browser
+and agent workflows) where any configured model profile is a first-class
+citizen — instead of a Qwen3.8-centric project that grew other models by
+attaching them at the edges.
+
+This is a plan document, not a change record. Nothing below is done unless a
+phase lists evidence of completion. Work phases in order; each phase is
+independently shippable and reversible.
+
+## Why now (the problem, concretely)
+
+The Qwen3.8 lineage was hardcoded before the profile system existed, so today:
+
+- **~204 references** to `qwen38` / `qwen3.8` / `qwen36` across scripts,
+  configs, proxy source and tests (inventory taken 2026-12-18).
+- `configs/runtime.env` is titled "Qwen3.8 runtime defaults" yet doubles as
+  the global default layer every launcher sources; its Qwen-specific values
+  (turbo3 KV, MTP chain, thinking-mode sampling) are only correct for one
+  profile family.
+- `scripts/service.sh` defaults `MODEL_PROFILE=qwen38`; error messages point
+  at `logs/qwen38.log`; the launchd job label is
+  `com.local.qwen3-8.turboquant`.
+- `scripts/status.sh` / `info.sh` label :10501 "Qwen3.8 full runtime" no
+  matter which profile is live (known defect, handoff item #5).
+- Client configs (`configs/continue.json`, `configs/opencode.json`, root
+  `opencode.json`, proxy summarizer model) pin the alias `qwen3.8-local`, so
+  they only work while the qwen38 profile runs.
+- Benchmark suite is named `qwen38-features.yaml`; tests hardcode its path.
+- Repo/directory slug is still `qwen36-local-llamacpp-turboquant` (rename
+  pending explicit approval — tracked in TODO.md).
+
+The profile machinery itself (`configs/models/*.env`,
+`scripts/switch-model.sh`, `scripts/models.py`, managed sessions) is already
+model-agnostic and should be kept as the spine. The normalization is mostly
+about **defaults, labels, names, and one active-profile pointer** — not a
+rewrite.
+
+## Target state
+
+1. One command answers "what is this stack running?" without knowing model
+   family names: `scripts/status.sh` reports the *active profile* by reading
+   the live server's alias/props, never a hardcoded label.
+2. No script, config or test contains a model-family literal except:
+   - profile env files themselves (`configs/models/*.env` — their job),
+   - historical docs and changelogs (frozen records),
+   - explicitly approved exceptions listed in this file's appendix.
+3. The active profile is resolved through one mechanism: the launchd job's
+   `MODEL_PROFILE`, mirrored to a gitignored `data/active-profile` pointer
+   that scripts, status output and client configs can read cheaply.
+4. Client configs (continue/opencode/proxy summarizer) either track the
+   active profile automatically or are documented as qwen38-only — decided
+   once, not per-file ad hoc.
+5. Names follow function: service label, log files, benchmark suites and
+   eventually the repo slug describe roles ("local model server"), with the
+   model family appearing only as data.
+
+## Phases
+
+### Phase 0 — Freeze the baseline (no behavior change)
+
+- Run the full gate (`make check`, `make proxy-test`, privacy scan) on a clean
+  tree and record the result here. All later phases diff against this.
+- Inventory appendix below: every hardcoded reference, classified as
+  *rename*, *derive-at-runtime*, *keep-as-data*, or *approved exception*.
+
+### Phase 1 — Active-profile pointer (the keystone)
+
+- `scripts/switch-model.sh` and `scripts/service.sh register` write the
+  selected profile name to gitignored `data/active-profile`.
+- New helper `scripts/active-profile.sh` (or a flag on status/info): prints
+  the live profile by preferring the launchd job's environment, falling back
+  to the pointer file, then to `curl :10501/props` alias matching against
+  `configs/models/*.env` aliases.
+- Nothing consumes it yet; phases 2–4 switch over one at a time.
+
+### Phase 2 — Status/labels/log names (user-visible lies first)
+
+- `scripts/status.sh`, `scripts/info.sh`: replace "Qwen3.8 full runtime" with
+  the active profile name + alias from the live server (fixes handoff defect).
+- `logs/qwen38.log` → role-based name (`logs/model-server.log`) with a
+  compat symlink for one release cycle; update `service.sh` messages,
+  `rotate-logs.sh`, docs references.
+- launchd label `com.local.qwen3-8.turboquant` → `com.local.model-harness`
+  (or similar family-free name) via the plist template + a one-time
+  re-register; keep the old job unload path documented for rollback.
+
+### Phase 3 — Defaults layer split
+
+- Split `configs/runtime.env` into:
+  - `configs/defaults.env` — family-neutral defaults (ports, host, CORS,
+    metrics, sampling basics);
+  - per-profile env files keep everything family-specific (KV pair, MTP,
+    projector, reasoning flags, alias).
+- Launchers source defaults then the active profile; qwen38's current values
+  move verbatim into its profile env so behavior is bit-identical under the
+  switch route. Verify with dry-run diffs for every profile in
+  `configs/models/` before and after (the launcher tests already prove the
+  mechanism; extend them to assert *no* family literal leaks into defaults).
+
+### Phase 4 — Client configs track the active profile
+
+- Decide the policy (recommendation: track): generate the model alias block
+  in `configs/continue.json`, `configs/opencode.json`, root `opencode.json`
+  and the proxy summarizer's `model:` from the active-profile pointer via a
+  small `scripts/render-client-configs.sh`; or mark them qwen38-only in docs
+  if tracking proves fiddly. Either way, one documented decision closes handoff
+  defect #5's third bullet.
+
+### Phase 5 — Tests, benchmarks, docs sweep
+
+- Rename `benchmarks/suites/qwen38-features.yaml` → e.g.
+  `qwen38-family-features.yaml` only if it truly tests qwen38 features (it
+  does — keep the name, but move the path constant out of tests into one
+  place); add a family-neutral smoke suite that runs against whatever profile
+  is active.
+- Sweep docs: README's "default primary profile" framing becomes "current
+  default profile: <name>" generated or manually synced from the pointer;
+  historical guides (qwen4-local.md, nanbeige4-3b-local.md) stay as-is — they
+  are per-model records by design.
+- Update AGENTS.md conventions to state the no-family-literals rule and its
+  exception list.
+
+### Phase 6 — Repo/directory rename (blocked on approval)
+
+- GitHub repo `hackur/qwen36-local-llamacpp-turboquant` → family-free slug;
+  local directory rename + remote update; privacy scan of full history first
+  (the pending `ee1fe29`/`9e62124` scrub decision from the handoff should be
+  resolved in the same push window).
+
+## Verification per phase
+
+- Dry-run command diffs for every profile (before/after must be identical
+  except intentional label changes).
+- `make check`, `make proxy-test`, privacy scan green at each phase boundary.
+- One live round trip through the stack per phase that touches runtime:
+  switch route reload + bounded completion, or managed-session load where
+  relevant. Do not restart services merely to test (AGENTS.md rule).
+
+## Risks and guardrails
+
+- **Do not break the launchd contract**: the job must keep returning to the
+  last switched profile across reboots; the pointer file is a mirror, never
+  the source of truth for launchd itself.
+- **Bit-identical flags under switch route**: phase 3's acceptance test is a
+  dry-run diff, not a vibe check.
+- **Preserve ignored artifacts**: models/, .runtime/, data/ untouched by any
+  rename; git mv only tracked paths.
+- Each phase lands as its own commit(s) so rollback is one revert.
+
+## Appendix — inventory (2026-12-18 snapshot)
+
+Files carrying family literals (204 matches total), classified:
+
+| Area | Files | Class |
+| --- | --- | --- |
+| Profile env files | `configs/models/*.env` (8) | keep-as-data |
+| Runtime defaults | `configs/runtime.env` | phase 3 split |
+| Service/labels | `scripts/service.sh`, plist template, `logs/qwen38.log` refs | phase 2 |
+| Status labels | `scripts/status.sh`, `scripts/info.sh` | phase 2 |
+| Client configs | `configs/continue.json`, `configs/opencode.json`, root `opencode.json`, `proxy/config.yaml` summarizer model | phase 4 |
+| Launchers | `start-turboquant.sh`, `start-baseline.sh`, `_common.sh`, `switch-model.sh`, `restart-turboquant.sh`, `start-all.sh` | phase 3 (defaults) + message scrub |
+| Tooling | `models.py`, `model_sessions.py`, `list-models.sh`, `bench*.py`, `needle.py`, `mini-eval.py`, `demo-chat.py`, `quality-check.sh`, `preflight.sh`, `test-vision.sh`, `rotate-logs.sh`, `synthesize-telemetry.py`, `symlink-models.sh` | derive-at-runtime where they assume qwen38; keep literal only where the tool is genuinely qwen38-specific |
+| Benchmarks/tests | `benchmarks/suites/qwen38-features.yaml`, `tests/test_bench_orchestration.py`, `tests/test_healthcheck.py` | phase 5 |
+| Proxy source | `proxy/src/research.js`, `config.js`, `summarizer.js`, `hooks/prose-summarize.js` | mostly comments/defaults; scrub labels, keep behavior |
+| Docs/records | README, docs/*, CHANGELOG, handoff | phase 5 (README framing) + frozen history |
+
+Approved exceptions (may keep literals forever): per-model setup guides,
+CHANGELOG entries, the heretic-profile commits' content, and anything inside
+`vendor/`.

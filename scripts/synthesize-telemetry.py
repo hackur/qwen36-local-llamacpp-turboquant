@@ -96,13 +96,14 @@ def gen_session_tokens(rng: random.Random, shape: str, n_ctx: int) -> list[int]:
     return [max(1, min(int(round(t)), int(n_ctx * 1.10))) for t in seq]
 
 
-def make_record(rng: random.Random, ts: datetime, prompt_tokens: int) -> dict:
+def make_record(rng: random.Random, ts: datetime, prompt_tokens: int,
+                model: str = "qwen3.8-local") -> dict:
     """Mirror the shape produced by proxy/src/server.js (jsonl.write call)."""
     completion = rng.randint(40, 600)
     rewrite_fired = rng.random() < 0.05  # rare: most requests passthrough
     rec = {
         "request_id": uuid.UUID(int=rng.getrandbits(128)).hex[:16],
-        "model": "qwen3.8-local",
+        "model": model,
         "mode": "turboquant",
         "compact": "off",
         "stream": True,
@@ -135,6 +136,7 @@ def synthesize(
     sessions_per_day: int,
     n_ctx: int,
     start: datetime,
+    model: str = "qwen3.8-local",
 ) -> tuple[int, int]:
     rng = random.Random(seed)
     sessions = 0
@@ -149,7 +151,7 @@ def synthesize(
                 toks = gen_session_tokens(rng, shape, n_ctx)
                 t = cur
                 for tk in toks:
-                    rec = make_record(rng, t, tk)
+                    rec = make_record(rng, t, tk, model=model)
                     f.write(json.dumps(rec) + "\n")
                     records += 1
                     t = t + timedelta(seconds=rng.uniform(*WITHIN_SESSION_GAP_S))
@@ -169,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--days", type=int, default=7)
     p.add_argument("--sessions-per-day", type=int, default=50)
     p.add_argument("--n-ctx", type=int, default=DEFAULT_N_CTX)
+    p.add_argument("--model", default="qwen3.8-local",
+                   help="model alias recorded in synthetic records")
     p.add_argument(
         "--start",
         default="2026-04-29T00:00:00+00:00",
@@ -197,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         sessions_per_day=args.sessions_per_day,
         n_ctx=args.n_ctx,
         start=start,
+        model=args.model,
     )
     print(
         f"wrote {records} records across {sessions} sessions to {args.out}",

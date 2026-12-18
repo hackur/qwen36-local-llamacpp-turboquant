@@ -100,13 +100,16 @@ Qwen4 MTP sidecar (`--spec-type draft-mtp` with the Q4_0 sidecar) per
 
 - Soak shadow mode against real traffic; telemetry lands in
   `~/.cache/qwen-compact/logs/<UTC-date>.jsonl`.
-- Retune `tool_filter.taxonomy` in `proxy/config.yaml`: current labels are
-  generic Claude-style names (`Read`, `Grep`, `Glob`, `Edit`, `Write`,
-  `MultiEdit`, `Bash`, `Fetch`, `WebSearch`) that do NOT match this harness's
-  actual tool names (`read_file`, `grep_search`, `file_glob_search`,
-  `write_file`, `edit_file`, `exec_shell_command`, ...). That mismatch is why
-  passes are rare (1/15 in existing telemetry; 0/2 in the new records).
+- ~~Retune `tool_filter.taxonomy`~~ DONE 2026-12-18: values now map to this
+  harness's actual tool names (`read_file`, `grep_search`, `file_glob_search`
+  / `write_file`, `edit_file` / `exec_shell_command` for both shell and
+  browse). Guard test added in `proxy/tests/tool-filter.test.js`; live replay
+  confirms correct labels on search/edit/shell/browse intents. Keep every
+  label's value a concrete list — an `"all"` value collapsed all intents onto
+  that label in replay (see docs/laya.md).
 - Tune the confidence gate (default 0.6) once real distributions exist;
+  live classifier confidences run ~0.04–0.24 on clear intents, so nothing
+  passes the gate yet — this is now the blocking half of the item;
   `scripts/analyze-watermarks.py` + `make analyze-watermarks` for watermark
   work after a full week of traffic. Only then consider `enforce`, gated by
   `proxy/eval/replay.py` and `proxy/eval/needle.py`.

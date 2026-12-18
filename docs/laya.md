@@ -60,11 +60,24 @@ therefore cost one classifier call per request, not two; `tool_filter`'s
 call, and its timeout is the max of both sections' timeouts.
 
 The `taxonomy` maps each label to a list of tool names to keep, or the string
-`all` (never filter). The checked-in labels are generic; tune them to your
-harness's actual tool names — a label the classifier emits that is absent from
-the taxonomy simply never passes the gate. The gate passes when the choice is
+`all` (never filter). The checked-in values are this harness's actual tool
+names (`read_file`, `grep_search`, `file_glob_search`, `write_file`,
+`edit_file`, `exec_shell_command`); a guard test in
+`proxy/tests/tool-filter.test.js` fails if they drift back to generic
+editor-style labels. A label the classifier emits that is absent from the
+taxonomy simply never passes the gate. The gate passes when the choice is
 `all`, the label maps to `all`, or the label is in the taxonomy with
 confidence >= `tool_filter.confidence` (default 0.6).
+
+Two observed behaviors matter when tuning (2026-12-18 live replay):
+
+- Keep every label's value a concrete tool list, not `"all"`. The classifier
+  reads the criteria values as label descriptions; an `"all"` value collapsed
+  every intent onto that one label in replay.
+- This checkpoint's toolset confidences run roughly 0.04–0.24 on clear
+  intents (labels are semantically correct; confidence is not calibrated).
+  The 0.6 default therefore never passes yet — expect `passes: false` in
+  shadow telemetry until the gate is retuned against real distributions.
 
 - `shadow` (checked-in default): the decision is recorded in per-request
   telemetry as `rewrite.tool_filter`

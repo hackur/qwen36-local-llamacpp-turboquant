@@ -4,7 +4,9 @@ import { createServer } from "node:http";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 import { rewriteRequest } from "../src/rewrite.js";
+import { loadConfig } from "../src/config.js";
 import { LRU } from "../src/lru.js";
 
 function makeTokenizer() {
@@ -225,6 +227,30 @@ test("classifier failure: fails open, no filter", async () => {
   assert.deepEqual(r.stats.tool_filter.dropped, []);
   const names = r.rewrittenBody.tools.map((t) => t.function.name);
   assert.deepEqual(names, TOOLS.map((t) => t.function.name));
+});
+
+test("checked-in config taxonomy names only real harness tools", () => {
+  // The shipped taxonomy must map to this harness's actual tool names, not
+  // generic editor-style labels (Read/Grep/Bash/...). Catches drift when the
+  // config is retuned. "all" is always allowed (never filters).
+  const cfg = loadConfig(resolve(import.meta.dirname, "..", "config.yaml"));
+  const taxonomy = cfg.tool_filter?.taxonomy;
+  assert.ok(taxonomy && typeof taxonomy === "object", "checked-in taxonomy must exist");
+  const harnessTools = new Set([
+    "read_file", "write_file", "edit_file", "grep_search", "file_glob_search",
+    "exec_shell_command", "run_javascript", "search_chats", "read_media",
+    "get_info", "get_datetime",
+  ]);
+  const legacy = new Set(["Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "Bash", "Fetch", "WebSearch"]);
+  for (const [label, value] of Object.entries(taxonomy)) {
+    assert.ok(label && typeof label === "string", `taxonomy label ${JSON.stringify(label)} must be a non-empty string`);
+    if (value === "all") continue;
+    assert.ok(Array.isArray(value) && value.length > 0, `taxonomy[${label}] must be "all" or a non-empty list`);
+    for (const name of value) {
+      assert.ok(!legacy.has(name), `taxonomy[${label}] still names legacy tool ${name}`);
+      assert.ok(harnessTools.has(name), `taxonomy[${label}] names unknown tool ${name}`);
+    }
+  }
 });
 
 test("taxonomy labels may point at all via `all` string", async () => {

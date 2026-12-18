@@ -116,7 +116,10 @@ disabling agent tools and the MCP proxy. See [SECURITY.md](SECURITY.md).
 
 ## Runtime controls
 
-Defaults live in [`configs/runtime.env`](configs/runtime.env). Environment
+Family-neutral defaults live in [`configs/defaults.env`](configs/defaults.env);
+the built-in qwen38 profile layers its values from
+[`configs/runtime.env`](configs/runtime.env), and every other profile from its
+`configs/models/<profile>.env`. Environment
 overrides are intentionally temporary:
 
 ```bash

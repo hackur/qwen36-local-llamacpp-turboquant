@@ -108,10 +108,10 @@ class StopProxyScannerTests(unittest.TestCase):
         self.assertIn('list_pids_by_port "$PORT"', source)
 
     def test_port_matches_checked_in_config(self):
-        # Keep the proxy's port in sync: configs/runtime.env PORT_PROXY (the
+        # Keep the proxy's port in sync: configs/defaults.env PORT_PROXY (the
         # single source of truth stop-proxy.sh reads) vs proxy/config.yaml.
-        runtime_env = (REPO / "configs" / "runtime.env").read_text()
-        env_port = int(re.search(r'^: "\$\{PORT_PROXY:=(\d+)\}"', runtime_env, re.M).group(1))
+        defaults_env = (REPO / "configs" / "defaults.env").read_text()
+        env_port = int(re.search(r'^: "\$\{PORT_PROXY:=(\d+)\}"', defaults_env, re.M).group(1))
         proxy_config = (REPO / "proxy" / "config.yaml").read_text()
         listen = re.search(r"^listen:\s*\n((?:^[ \t]+.*\n)+)", proxy_config, re.M)
         self.assertIsNotNone(listen, "listen block not found in proxy config")

@@ -3,12 +3,17 @@
 # independent experiments do not inherit Qwen-specific feature flags.
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Source runtime.env once; a re-source is harmless (all values use := defaults).
-if [[ ! -f "$REPO/configs/runtime.env" ]]; then
-  echo "error: $REPO/configs/runtime.env not found" >&2
+# Source the defaults layer once; a re-source is harmless (all values use :=
+# defaults). Family-neutral defaults first, then the qwen38 profile layer
+# (runtime.env), which only fills what is still unset.
+if [[ ! -f "$REPO/configs/defaults.env" ]]; then
+  echo "error: $REPO/configs/defaults.env not found" >&2
   return 1 2>/dev/null || exit 1
 fi
-source "$REPO/configs/runtime.env"
+source "$REPO/configs/defaults.env"
+if [[ -f "$REPO/configs/runtime.env" ]]; then
+  source "$REPO/configs/runtime.env"
+fi
 # Service identity (launchd label + legacy label for pre-rename hosts).
 if [[ -f "$REPO/configs/service.env" ]]; then
   source "$REPO/configs/service.env"

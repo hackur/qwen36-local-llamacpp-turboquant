@@ -16,7 +16,8 @@ The job is profile-aware: registration renders `MODEL_PROFILE` into the plist's
 every boot or crash restart. `scripts/switch-model.sh <profile>` sets that
 variable before re-registering, so whichever profile was last selected is the
 one launchd brings back after a reboot or crash. The default is `qwen38`
-(the built-in Qwen3.8 runtime.env defaults); every other profile must name an
+(the built-in profile: configs/defaults.env plus the qwen38 layer in
+configs/runtime.env); every other profile must name an
 existing env file. Profile-specific engines (a `SERVER_BIN` override) and
 sampling live entirely in the env file — see the per-model guides linked from
 the README.

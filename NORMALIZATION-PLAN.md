@@ -102,18 +102,22 @@ rewrite.
   active-profile.sh's LABEL constant; do it as its own commit with a live
   reload verification, not bundled here.
 
-### Phase 3 — Defaults layer split
+### Phase 3 — Defaults layer split — DONE 2026-12-18
 
-- Split `configs/runtime.env` into:
-  - `configs/defaults.env` — family-neutral defaults (ports, host, CORS,
-    metrics, sampling basics);
-  - per-profile env files keep everything family-specific (KV pair, MTP,
-    projector, reasoning flags, alias).
-- Launchers source defaults then the active profile; qwen38's current values
-  move verbatim into its profile env so behavior is bit-identical under the
-  switch route. Verify with dry-run diffs for every profile in
-  `configs/models/` before and after (the launcher tests already prove the
-  mechanism; extend them to assert *no* family literal leaks into defaults).
+- Split executed: `configs/defaults.env` now holds the family-neutral layer
+  (ports, feature switches, sampling fallbacks, MCP config);
+  `configs/runtime.env` keeps only the qwen38 profile layer (alias, CTX, KV
+  pair, MTP chain, projector tokens, rope escape hatches) and is sourced after
+  defaults by `_common.sh`, so environment and profile values still win.
+- Acceptance met: dry-run commands for all eight profiles are bit-identical
+  before/after the split (modulo the per-run tmpdir path), verified with a
+  clean environment and the old combined defaults file replayed side by side.
+- Guard tests in `tests/test_defaults_split.py`: neutral layer carries no
+  family variables, sourcing order is defaults→runtime, runtime keeps the
+  qwen38 layer, profile env files use only `:=` defaults.
+- Docs updated: README runtime-controls section, docs/architecture.md,
+  docs/service.md, handoff cheat-sheet; launcher/switch comments now name both
+  layers.
 
 ### Phase 4 — Client configs track the active profile
 

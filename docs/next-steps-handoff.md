@@ -143,7 +143,7 @@ Qwen4 MTP sidecar (`--spec-type draft-mtp` with the Q4_0 sidecar) per
 | --- | --- |
 | Profile env files (switch route) | `configs/models/*.env` |
 | Managed sessions registry | `configs/model-sessions.json`, state in ignored `data/model-sessions/` |
-| Runtime defaults | `configs/runtime.env` |
+| Runtime defaults | `configs/defaults.env` (family-neutral) + `configs/runtime.env` (qwen38 layer) |
 | Engine pins | `configs/upstream.env`; isolated builds under `.runtime/` (gitignored) |
 | launchd template / service | `configs/launchd-plist.template`, `scripts/service.sh` |
 | Switch script | `scripts/switch-model.sh` (`make switch M=<profile>`) |

@@ -4,12 +4,14 @@
 # Enabled by default: Q8_0 weights, q8_0/turbo3 KV, native 262K context,
 # adaptive chained MTP, the BF16 vision projector, preserved reasoning,
 # Prometheus metrics, WebUI MCP proxy, and all llama.cpp built-in agent tools.
-# Use environment overrides from configs/runtime.env only for controlled tests.
+# Use environment overrides from configs/defaults.env / configs/runtime.env
+# only for controlled tests.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 # MODEL_PROFILE selects the runtime profile (configs/models/<profile>.env).
-# Unset (or qwen38) runs the built-in Qwen3.8 defaults from runtime.env. The
+# Unset (or qwen38) runs the built-in Qwen3.8 defaults from defaults.env plus
+# the runtime.env layer. The
 # launchd job carries it as an EnvironmentVariable (rendered by
 # scripts/service.sh register from the checked-in template) so the server
 # that survives reboots is always the profile last selected by

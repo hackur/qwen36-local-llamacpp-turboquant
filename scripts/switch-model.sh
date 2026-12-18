@@ -4,10 +4,11 @@
 # Usage:
 #   ./scripts/switch-model.sh crow-9b [--with-proxy]
 #   ./scripts/switch-model.sh inkling2-mini
-#   ./scripts/switch-model.sh qwen38      # default 27B profile (runtime.env)
+#   ./scripts/switch-model.sh qwen38      # default 27B profile (defaults.env + runtime.env)
 #
 # Profiles live in configs/models/<name>.env. The "qwen38" profile is the
-# built-in default: it sources no env file and starts with runtime.env values.
+# built-in default: it sources no env file and starts with defaults.env plus
+# the runtime.env layer values.
 #
 # A switch guarantees that NOTHING from this repo keeps running except the
 # newly selected profile: it stops the compaction proxy, the launchd job
@@ -60,15 +61,15 @@ case "$PROFILE" in
     ;;
 esac
 
-# PORT of the selected profile: for qwen38 it comes from runtime.env, for env
-# profiles from the profile file itself (it is always set there).
+# PORT of the selected profile: for qwen38 it comes from defaults.env,
+# for env profiles from the profile file itself (it is always set there).
 if [[ -n "$ENV_FILE" ]]; then
   set -a
   # shellcheck disable=SC1090
   source "$ENV_FILE"
   set +a
 fi
-source "$REPO/scripts/_common.sh"   # fills remaining defaults from runtime.env
+source "$REPO/scripts/_common.sh"   # fills remaining defaults from defaults.env + runtime.env
 
 log="Switching to profile: ${PROFILE}"
 if [[ -n "$ENV_FILE" ]]; then

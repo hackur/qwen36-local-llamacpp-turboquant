@@ -23,7 +23,9 @@ TurboQuant llama-server loads Qwen3.8 Q8_0 + BF16 projector:
 
 The optional proxy is a separate process and uses shadow mode with local Laya.
 
-`configs/runtime.env` owns runtime defaults. `scripts/_common.sh` converts them
+`configs/defaults.env` owns family-neutral runtime defaults and
+`configs/runtime.env` layers the qwen38 profile values on top (both sourced by
+`scripts/_common.sh`, environment first). `scripts/_common.sh` converts them
 to one command array and validates every nonstandard flag against the selected
 binary's `--help` output before launch. `scripts/start-turboquant.sh` adds the
 TurboQuant cache and MTP flags — unless a profile env file sets `SERVER_BIN`,

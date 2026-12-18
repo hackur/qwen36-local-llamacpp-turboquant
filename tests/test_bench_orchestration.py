@@ -10,6 +10,30 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 class BenchOrchestrationTests(unittest.TestCase):
+    def test_all_checked_in_suites_validate(self):
+        # Every suite in benchmarks/suites/ must pass the schema validator, so
+        # new family-neutral suites cannot rot unnoticed.
+        suites = sorted((REPO / "benchmarks" / "suites").glob("*.yaml"))
+        self.assertTrue(suites, "no benchmark suites checked in")
+        result = subprocess.run(
+            [sys.executable, str(REPO / "scripts" / "bench_suite.py"), "validate", *map(str, suites)],
+            cwd=REPO,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        for suite in suites:
+            self.assertIn(f"OK {suite.name}", result.stdout)
+
+    def test_active_profile_smoke_suite_is_family_neutral(self):
+        # The smoke suite must not name a model family in its jobs/labels.
+        text = (REPO / "benchmarks" / "suites" / "active-profile-smoke.yaml").read_text()
+        for line in text.splitlines():
+            if line.lstrip().startswith(("#", "description:", "name:")) or ":>" in line:
+                continue
+            self.assertNotRegex(line.lower(), r"qwen|lfm|mimo|nanbeige|inkling|crow",
+                                f"family literal leaked into smoke suite: {line}")
+
     def test_qwen38_suite_validates_and_has_no_legacy_model(self):
         result = subprocess.run(
             [

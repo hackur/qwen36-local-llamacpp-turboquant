@@ -30,3 +30,11 @@ reviewed project changes; preserve ignored private artifacts locally.
 For one-model/multi-model arrangements, use configs/model-sessions.json and
 read docs/model-arrangements.md. Roles are declarative; never infer permission
 to route tasks or stop external services from a role label or a free port.
+
+Normalization rule (NORMALIZATION-PLAN.md): no model-family literals in shell
+scripts, Makefile targets, client configs or tests — resolve the active profile
+through scripts/active-profile.sh and per-profile env files instead. Approved
+exceptions: configs/models/*.env and configs/runtime.env (the qwen38 layer),
+historical docs/CHANGELOG records, vendor/, and per-model setup guides.
+After switching profiles run scripts/render-client-configs.sh so client pins
+follow the new alias.

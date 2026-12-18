@@ -1,0 +1,19 @@
+name: active-profile-smoke
+description: >
+  Family-neutral smoke suite: benchmarks whatever profile currently serves
+  :10501 against the mainline baseline on :10500. Side labels are resolved at
+  run time from each server's advertised model alias, so the suite works for
+  any active profile without editing the file. Start the baseline first with
+  `make start-baseline` (same weights, f16 KV, no MTP).
+defaults:
+  n: 3
+  max_tokens: 300
+  prompt: |
+    Implement a production-quality LRU cache in Python. Explain the invariants,
+    complexity, failure modes, and tests, then provide the implementation.
+jobs:
+  - id: active-vs-baseline
+    # A: whatever profile launchd currently serves on :10501.
+    # B: PORT=10500 CTX=32768 ./scripts/start-baseline.sh (mainline, f16 KV).
+    a: { label: active-primary, port: 10501 }
+    b: { label: mainline-baseline, port: 10500 }

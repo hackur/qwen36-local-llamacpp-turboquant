@@ -136,19 +136,18 @@ rewrite.
   and the launcher-env bullet marked fixed). Closes handoff defect #5's third
   bullet.
 
-### Phase 5 — Tests, benchmarks, docs sweep
+### Phase 5 — Tests, benchmarks, docs sweep — DONE except README framing + AGENTS.md rule, 2026-12-18
 
-- Rename `benchmarks/suites/qwen38-features.yaml` → e.g.
-  `qwen38-family-features.yaml` only if it truly tests qwen38 features (it
-  does — keep the name, but move the path constant out of tests into one
-  place); add a family-neutral smoke suite that runs against whatever profile
-  is active.
-- Sweep docs: README's "default primary profile" framing becomes "current
-  default profile: <name>" generated or manually synced from the pointer;
-  historical guides (qwen4-local.md, nanbeige4-3b-local.md) stay as-is — they
-  are per-model records by design.
-- Update AGENTS.md conventions to state the no-family-literals rule and its
-  exception list.
+- `qwen38-features.yaml` kept as-is (it genuinely tests qwen38 features); new
+  family-neutral `benchmarks/suites/active-profile-smoke.yaml` benchmarks the
+  active :10501 profile against the mainline baseline with generic labels.
+- tests/test_bench_orchestration.py: every checked-in suite must validate, and
+  the smoke suite must contain no family literals in jobs/labels.
+- Makefile: `bench` derives its label from the live server's advertised alias;
+  bench-suite/bench-tui/needle help text de-Qwenified.
+- Docs updated: benchmarking-discipline.md (smoke suite), troubleshooting.md
+  (suite comments reference). Remaining: README "default primary profile"
+  framing and the AGENTS.md no-family-literals rule — next commit.
 
 ### Phase 6 — Repo/directory rename (blocked on approval)
 

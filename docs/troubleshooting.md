@@ -69,5 +69,6 @@ vision profiles carry their own projectors (Qwen4 Q8_0, Inkling F16); check
 ## Benchmark TUI waits on a port
 
 This is deliberate. Only one A/B side may listen at a time. Follow the launch
-comments in `benchmarks/suites/qwen38-features.yaml`, stop the current side,
+comments in the suite file (`benchmarks/suites/qwen38-features.yaml` or
+`active-profile-smoke.yaml`), stop the current side,
 and start the requested one.

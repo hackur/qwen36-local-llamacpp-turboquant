@@ -20,11 +20,15 @@ the A/B ports to be listening at a time. Follow the comments in
 `benchmarks/suites/qwen38-features.yaml` to switch configurations. This avoids
 double-loading a 27B model and turning a benchmark into a thermal-throttle test.
 
-The checked-in suite targets the Qwen3.8 primary only. Benchmarking another
-profile means switching to it first (`scripts/switch-model.sh <profile>`) and
-recording its engine build (the `.runtime/` or vendor path from the profile's
-`SERVER_BIN`) alongside the artifact, because comparisons across profiles are
-invalid unless every field below matches.
+The checked-in `qwen38-features.yaml` suite targets the Qwen3.8 primary only.
+`benchmarks/suites/active-profile-smoke.yaml` is the family-neutral smoke
+suite: it benchmarks whatever profile serves :10501 against the mainline
+baseline on :10500 with generic side labels, so it needs no edits across
+switches. Full feature comparisons for another profile still mean switching to
+it first (`scripts/switch-model.sh <profile>`) and recording its engine build
+(the `.runtime/` or vendor path from the profile's `SERVER_BIN`) alongside the
+artifact, because comparisons across profiles are invalid unless every field
+below matches.
 
 ## Required result metadata
 

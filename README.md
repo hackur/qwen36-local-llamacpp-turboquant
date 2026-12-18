@@ -5,8 +5,11 @@ engines, model profiles, the compaction proxy, optional Laya classifier,
 browser workflows and agent handoff conventions. Past, present and future
 models belong here with explicit compatibility and validation records.
 
-The default primary profile is **Qwen3.8-27B Q8_0** on Apple Silicon through
-the pinned TurboQuant llama.cpp fork. The model server listens on `:10501`; an optional
+The built-in default primary profile is **Qwen3.8-27B Q8_0** on Apple Silicon
+through the pinned TurboQuant llama.cpp fork; whichever profile was last
+selected with `scripts/switch-model.sh` is what actually runs (check with
+`./scripts/status.sh` or `scripts/active-profile.sh`). The model server listens
+on `:10501`; an optional
 Node compaction proxy can listen on `:11500` when started separately.
 `scripts/switch-model.sh <profile>` replaces whatever runs on `:10501` with any
 other configured profile (Qwen3.6 variants, Qwen4-35B-A3B and its Unbound

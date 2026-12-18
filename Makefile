@@ -84,18 +84,18 @@ status: ## Show model servers, compaction proxy, and classifier gate
 info: ## Show the full local runtime dashboard
 	./scripts/info.sh
 
-bench: ## Benchmark the running Qwen3.8 server on :$(PORT)
-	python3 scripts/bench.py $(PORT) "qwen38-full" "$${RUNS:-5}"
+bench: ## Benchmark the running model server on :$(PORT) (label follows the live alias)
+	python3 scripts/bench.py $(PORT) "$$(curl -sf --max-time 2 http://127.0.0.1:$(PORT)/v1/models | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2>/dev/null || echo port-$(PORT))" "$${RUNS:-5}"
 
 bench-venv: ## Create/update the isolated benchmark TUI environment
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements-tui.txt
 
-bench-suite: ## Run the Qwen3.8 feature suite headlessly
+bench-suite: ## Run a benchmark suite headlessly (SUITE=... to override; default qwen38 features)
 	@SUITE="$${SUITE:-benchmarks/suites/qwen38-features.yaml}"; \
 	.venv/bin/python scripts/bench_runner.py run "$$SUITE"
 
-bench-tui: ## Run or attach to the Qwen3.8 benchmark TUI
+bench-tui: ## Run or attach to the benchmark TUI (SUITE=... to override)
 	@if [[ -n "$$RUN_DIR" ]]; then \
 		.venv/bin/python scripts/bench_tui.py "$$RUN_DIR"; \
 	else \
@@ -103,7 +103,7 @@ bench-tui: ## Run or attach to the Qwen3.8 benchmark TUI
 		.venv/bin/python scripts/bench_tui.py "$$SUITE" --spawn; \
 	fi
 
-needle: ## Run a 50K-token long-context recall probe against Qwen3.8
+needle: ## Run a 50K-token long-context recall probe against the running server
 	python3 scripts/needle.py 50000
 
 quality: ## Run fixed prompts with official Qwen3.8 non-thinking sampling

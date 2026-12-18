@@ -106,16 +106,16 @@ bench-tui: ## Run or attach to the benchmark TUI (SUITE=... to override)
 needle: ## Run a 50K-token long-context recall probe against the running server
 	python3 scripts/needle.py 50000
 
-quality: ## Run fixed prompts with official Qwen3.8 non-thinking sampling
+quality: ## Run fixed prompts with non-thinking sampling against the running server
 	./scripts/quality-check.sh
 
-eval: ## Run the ten-case pass/fail Qwen3.8 mini-evaluation
+eval: ## Run the ten-case pass/fail mini-evaluation against the running server
 	python3 scripts/mini-eval.py $(PORT)
 
-vision: ## Run the multimodal smoke test against the unified Qwen3.8 server
+vision: ## Run the multimodal smoke test against the running server
 	./scripts/test-vision.sh
 
-demo: ## Open the terminal chat client against Qwen3.8
+demo: ## Open the terminal chat client against the running server
 	PORT=$(PORT) ./scripts/demo-chat.sh
 
 open: ## Open the bundled browser client

@@ -49,6 +49,7 @@ export async function rewriteRequest({
   nCtx,
   logger,
   summarizeFn,
+  model,
 }) {
   const messages = Array.isArray(body?.messages) ? body.messages : [];
   const wm = config.watermarks || {};
@@ -184,7 +185,9 @@ export async function rewriteRequest({
               url: summarizerCfg.url,
               timeoutMs: summarizerCfg.request_timeout_ms,
               maxTokens: summarizerCfg.max_tokens,
-              model: summarizerCfg.model,
+              // Prefer the request's own alias (follows the active profile);
+              // fall back to the configured summarizer model, then neutral.
+              model: model || summarizerCfg.model || "local-model",
               logger,
             },
           );

@@ -34,7 +34,7 @@ export async function summarize(messages, opts = {}) {
   const logger = opts.logger;
 
   const payload = {
-    model: opts.model || "qwen3.8-local",
+    model: opts.model || "local-model",
     messages,
     max_tokens: opts.maxTokens ?? DEFAULT_MAX_TOKENS,
     temperature: 0,

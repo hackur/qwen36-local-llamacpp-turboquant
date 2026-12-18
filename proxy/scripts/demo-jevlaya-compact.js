@@ -186,7 +186,7 @@ async function main() {
   const tokenizer = makeDemoTokenizer();
   const cacheDir = mkdtempSync(resolve(tmpdir(), "jev-demo-"));
   const messages = buildLongHistory({ turns: 12, toolChars: 6000 });
-  const body = { model: "qwen3.8-local", messages };
+  const body = { model: "demo-local", messages };
 
   // Conservative = today's defaults: high thresholds, rarely compacts.
   const conservative = await rewriteRequest({

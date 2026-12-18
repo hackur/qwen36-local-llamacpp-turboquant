@@ -140,7 +140,7 @@ export async function synthesizeLocal(question, passages, { baseUrl, model, logg
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: model ?? "qwen3.8-local",
+        model: model ?? "local-model",
         messages: [
           {
             role: "system",
@@ -187,7 +187,7 @@ export async function keywordQueries(question, { baseUrl, model, logger } = {}) 
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: model ?? "qwen3.8-local",
+        model: model ?? "local-model",
         messages: [{ role: "user", content: `Turn this question into 3 short web-search keyword queries, one per line, no numbering, no quotes:\n${question}` }],
         temperature: 0.7, top_p: 0.8, top_k: 20, stream: false,
         chat_template_kwargs: { enable_thinking: false },

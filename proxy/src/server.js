@@ -311,6 +311,9 @@ export function createProxyServer({
           cacheDir: config.cache_dir,
           nCtx: upstream?.nCtx || 0,
           logger,
+          // Same-model summarization targets whatever alias the client used,
+          // so it follows the active profile instead of a pinned family name.
+          model,
         });
       } catch (err) {
         logger.warn(

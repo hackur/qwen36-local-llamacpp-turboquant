@@ -40,7 +40,9 @@ const DEFAULTS = {
     mode: "off",
     request_timeout_ms: 8000,
     max_tokens: 512,
-    model: "qwen3.8-local",
+    // Fallback alias only; rewrite.js prefers the request's own model so
+    // same-model summarization follows whichever profile is active.
+    model: "local-model",
   },
   // Phase 3 — KV stable-prefix discipline + session keying. Off by default;
   // when off, the request path is byte-identical to Phase 0/1/2.

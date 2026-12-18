@@ -28,5 +28,5 @@ console.log("SOURCES:");
 for (const [i, p] of out.passages.entries())
   console.log(`  [${i + 1}] ${p.title}\n      ${p.url}  (rel=${p.relevance.toFixed(2)} trust=${p.trust.toFixed(2)})`);
 if (out.fallback === "answer_with_hedge") console.log("\n(!) weak evidence — hedging advised\n");
-console.log("\nANSWER (qwen3.8-local):\n");
+console.log("\nANSWER (local model):\n");
 console.log(out.answer ?? "(synthesis unavailable — local server down?)");

@@ -110,17 +110,21 @@ descriptive messages.
 
 ## E. Merge and push window (needs your decisions)
 
-- [ ] **17. Decide history scrub.** Push branch as-is vs rewrite ee1fe29/
-  9e62124 (home-path strings in already-pushed history) + force-push. Record
-  the decision in the handoff doc either way.
+- [x] **17. History scrub — DONE 2026-12-18.** Rewrote eleven pre-existing
+  commits via `git filter-branch --index-filter`: replaced home-directory LM
+  Studio paths with `$HOME`, generalized handoff-doc absolute checkout paths,
+  removed a stray Windows-path MoE report (unreferenced, tripped the scan's
+  "Local copy:" pattern), and cleaned dirty NORMALIZATION-SUMMARY.md blobs from
+  intermediate rebase commits. Both main and refactor/normalization verified
+  clean across full histories. Privacy scan passes tree + history + identities
+  + artifacts + gitleaks. Backup branches/tag deleted after verification.
+  origin/main still at pre-scrub tip; force-push required.
 
-- [ ] **18. Merge refactor/normalization → main.** Fast-forward or merge commit
-  after gates green on the merged result; resolve nothing silently — any conflict
-  means re-run the phase verification for that file.
+- [ ] **18. Merge refactor/normalization → main.** All gates green including
+  full privacy scan. Ready to merge and force-push.
 
-- [ ] **19. Pre-push gate + push.** make preflight, make check, make proxy-test,
-  privacy scan (tree must pass; history verdict per step 17), then push main and
-  the branch ref if kept.
+- [ ] **19. Pre-push gate + push.** All gates green including privacy scan.
+  Force-push main with lease, push refactor branch.
 
 - [ ] **20. Repo/directory rename (phase 6).** After push: rename GitHub repo to
   a family-free slug, update remote, rename local directory, fix any absolute

@@ -53,9 +53,20 @@ check_path "TurboQuant server" "$TURBOQUANT_BIN" "run: make build"
 check_revision "mainline revision" "$REPO/vendor/llama.cpp-mainline" "$LLAMA_CPP_SHA"
 check_revision "TurboQuant revision" "$REPO/vendor/llama-cpp-turboquant" "$TURBOQUANT_SHA"
 
-echo "Qwen3.8 artifacts"
-check_path "Q8_0 weights" "$MODEL_FILE" "run: make model-link"
-check_path "BF16 projector" "$MMPROJ_FILE" "run: make model-link"
+echo "Model artifacts (active profile)"
+ACTIVE_PROFILE="$("$REPO/scripts/active-profile.sh" 2>/dev/null || echo '?')"
+check_path "weights ($ACTIVE_PROFILE)" "$MODEL_FILE" "run: make model-link"
+check_path "projector ($MMPROJ_FILE)" "$MMPROJ_FILE" "run: make model-link"
+
+# Client configs must track the active profile's alias (phase 4 of the
+# normalization plan); catch stale pins before any publish window.
+echo "Client configs"
+if "$REPO/scripts/render-client-configs.sh" --check >/dev/null 2>&1; then
+  printf '  ok  %-18s track active profile (%s)\n' "client configs" "$ACTIVE_PROFILE"
+else
+  printf '  ERR %-18s stale pins — run: scripts/render-client-configs.sh\n' "client configs"
+  fail=1
+fi
 
 if [[ -x "$TURBOQUANT_BIN" ]]; then
   help="$(server_help "$TURBOQUANT_BIN")"

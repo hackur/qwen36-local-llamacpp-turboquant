@@ -39,3 +39,23 @@ if laya_info="$(curl -sf --max-time 3 http://127.0.0.1:$PORT_LAYA/health 2>/dev/
 else
   echo "down"
 fi
+
+# Drift detector for the phase-1 active-profile mirror: data/active-profile is
+# written at register time and must agree with the loaded launchd job's
+# MODEL_PROFILE. A mismatch means something switched profiles behind the
+# renderer's back (manual plist edit, stale register); surface it instead of
+# letting cheap consumers read a wrong pointer.
+mirror="$REPO/data/active-profile"
+if [[ -r "$mirror" ]]; then
+  mirrored="$(head -1 "$mirror" | tr -d '[:space:]')"
+  job_profile=""
+  for candidate in com.local.model-harness com.local.qwen3-8.turboquant; do
+    if launchctl print "gui/$(id -u)/$candidate" >/dev/null 2>&1; then
+      job_profile="$(launchctl print "gui/$(id -u)/$candidate" 2>/dev/null | awk '/environment = \{/{inenv=1} inenv && /MODEL_PROFILE =>/{gsub(/.*=> |}/,""); print; exit}')"
+      [[ -n "$job_profile" ]] && break
+    fi
+  done
+  if [[ -n "$job_profile" && "$mirrored" != "$job_profile" ]]; then
+    printf '%s\n' "WARNING: active-profile mirror drift: data/active-profile='$mirrored' but launchd job carries '$job_profile' — run scripts/service.sh register to re-sync"
+  fi
+fi

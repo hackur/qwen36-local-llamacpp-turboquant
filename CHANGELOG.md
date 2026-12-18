@@ -1,5 +1,78 @@
 # Changelog
 
+## Unreleased (branch refactor/normalization) — Normalization phases 0–5
+
+Work toward the plan in `NORMALIZATION-PLAN.md`: make the harness a general
+local AI tool stack instead of a Qwen3.8-centric project. Phases 0–5 are
+complete on branch `refactor/normalization`; phase 6 (repo rename) awaits
+approval.
+
+### Proxy tool_filter taxonomy retargeted to real tools
+
+- `proxy/config.yaml`'s `tool_filter.taxonomy` mapped labels to generic
+  Claude-style names (Read/Grep/Bash/...) that never occur in this harness's
+  requests, so the filter could only fail open. Values now map to the actual
+tool names: search → read_file/grep_search/file_glob_search, edit →
+write_file/edit_file, shell and browse → exec_shell_command. Live replay
+confirms correct labels on all four intents; a guard test in
+`proxy/tests/tool-filter.test.js` blocks drift back to legacy names.
+- Observed and documented: the classifier reads criteria values as label
+descriptions (an `"all"` value collapses every intent onto that label), and
+this checkpoint's toolset confidences run ~0.04–0.24, so the 0.6 gate still
+never passes — gate tuning remains pending soak data.
+
+### Active-profile resolution (phase 1)
+
+- New `scripts/active-profile.sh` resolves the running profile: override env →
+  loaded launchd job's MODEL_PROFILE → gitignored `data/active-profile`
+  mirror → qwen38 fallback. `service.sh register` writes the mirror; tests in
+  `tests/test_active_profile.py`.
+
+### Family-free service identity and labels (phase 2)
+
+- Launchd job renamed `com.local.qwen3-8.turboquant` →
+  `com.local.model-harness`; `configs/service.env` is the single source of
+  truth, the plist template renders `__LABEL__`, and service.sh migrates
+  pre-rename hosts (bootout old job, preserve MODEL_PROFILE, re-register).
+  Migration executed live with the profile preserved.
+- `status.sh`/`info.sh` report "Model server (<active profile>)" instead of a
+  hardcoded family label; logs are role-based (`model-server.log`,
+  `model-server-baseline.log`) with compat symlinks to the historical names;
+  launcher banners, error messages and Makefile help text follow.
+
+### Defaults layer split (phase 3)
+
+- `configs/runtime.env` (which doubled as global defaults and the qwen38
+  profile) split into family-neutral `configs/defaults.env` plus a qwen38-only
+  `runtime.env` layer sourced after it. All eight profiles verified
+  bit-identical in dry-run before/after; guard tests in
+  `tests/test_defaults_split.py`.
+
+### Client configs track the active profile (phase 4)
+
+- New `scripts/render-client-configs.sh` re-renders the model pins in
+  `configs/continue.json`, `configs/opencode.json` and the proxy summarizer
+  from the active profile's alias; idempotent, with a `--check` staleness mode.
+  Dedicated extra providers (crow-9b) are untouched. Tests in
+  `tests/test_client_configs.py`. Run it after every profile switch.
+
+### Runtime alias resolution and docs sweep (phase 5)
+
+- bench.py, bench_runner.py, mini-eval.py, needle.py, quality-check.sh,
+  test-vision.sh and demo-chat.py resolve the model alias from the live
+  server's /v1/models instead of pinning qwen3.8-local; the proxy's same-model
+  paths (Tier-3 summarizer, research synthesis, prose hook) follow the
+  request's own alias with neutral fallbacks; synthesize-telemetry.py takes
+  `--model`; managed sessions declare the primary via `primary_profile` in
+  configs/model-sessions.json instead of a hardcoded profiles['qwen38'] lookup.
+- New family-neutral benchmark suite `benchmarks/suites/active-profile-smoke.yaml`;
+  every checked-in suite must validate (test guard), and the smoke suite must
+  carry no family literals. README intro, AGENTS.md (no-family-literals rule
+  with exceptions), benchmarking-discipline, usage, model-selection,
+  troubleshooting and service docs updated accordingly.
+- Test hygiene: launcher dry-run tests are env-hermetic (exported shell vars no
+  longer leak into assertions); demo-chat fake server serves /v1/models.
+
 ## 2026-12-16 — Profile-aware launchd service and four new model profiles
 
 - Make the macOS login agent profile-aware: `configs/launchd-plist.template`

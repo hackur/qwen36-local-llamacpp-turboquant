@@ -6,6 +6,12 @@ and agent workflows) where any configured model profile is a first-class
 citizen — instead of a Qwen3.8-centric project that grew other models by
 attaching them at the edges.
 
+**Status 2026-12-18 (branch `refactor/normalization`): phases 0–5 complete.**
+Phase 6 (repo/directory rename) remains, blocked on explicit approval and the
+history-scrub push decision. Every phase landed with its own commits, guard
+tests where applicable, and the local gates green (unittest discover 89/89,
+make proxy-test 154/154, diff-check clean).
+
 This is a plan document, not a change record. Nothing below is done unless a
 phase lists evidence of completion. Work phases in order; each phase is
 independently shippable and reversible.
@@ -84,7 +90,7 @@ rewrite.
   documented fallback string). 3/3 OK.
 - Nothing consumes it yet; phases 2–4 switch over one at a time.
 
-### Phase 2 — Status/labels/log names (user-visible lies first) — DONE except launchd label, 2026-12-18
+### Phase 2 — Status/labels/log names (user-visible lies first) — DONE 2026-12-18
 
 - `scripts/status.sh` / `info.sh`: primary line now reads "Model server
   (<active profile>)" resolved through scripts/active-profile.sh; info header
@@ -97,10 +103,12 @@ rewrite.
   service.sh, switch-model.sh, restart-turboquant.sh and Makefile targets now
   name the role-based paths. Launcher banners use `$MODEL_NAME` instead of a
   hardcoded family. Docs (troubleshooting, handoff cheat-sheet) updated.
-- DEFERRED: launchd label `com.local.qwen3-8.turboquant` → family-free name.
-  Renaming requires bootout + re-register under the new plist path and touches
-  active-profile.sh's LABEL constant; do it as its own commit with a live
-  reload verification, not bundled here.
+- launchd label renamed to `com.local.model-harness` in its own follow-up
+  commit (1229c1c): `configs/service.env` is the single source of truth for
+  SERVICE_LABEL/SERVICE_LEGACY_LABEL, the plist template renders `__LABEL__`,
+  and service.sh migrates pre-rename hosts (bootout old job, preserve its
+  MODEL_PROFILE, re-register). Migration executed live: profile preserved,
+  server healthy, active-profile.sh resolves via the new job.
 
 ### Phase 3 — Defaults layer split — DONE 2026-12-18
 
@@ -146,8 +154,19 @@ rewrite.
 - Makefile: `bench` derives its label from the live server's advertised alias;
   bench-suite/bench-tui/needle help text de-Qwenified.
 - Docs updated: benchmarking-discipline.md (smoke suite), troubleshooting.md
-  (suite comments reference). Remaining: README "default primary profile"
-  framing and the AGENTS.md no-family-literals rule — next commit.
+  (suite comments reference); README intro now states the built-in default
+  profile plus what actually runs; AGENTS.md carries the no-family-literals
+  rule with its exception list.
+- Runtime alias resolution sweep (commits 4654191, 9b76b86, 2ef9f4e, 5728e4e,
+  554e404): bench.py, bench_runner.py, mini-eval.py, needle.py,
+  quality-check.sh, test-vision.sh and demo-chat.py read the model alias from
+  the live server's /v1/models instead of pinning qwen3.8-local; the proxy's
+  same-model paths (Tier-3 summarizer, research synthesis, prose hook) follow
+  the request's own alias with neutral fallbacks; synthesize-telemetry.py takes
+  --model; model_sessions.py declares the primary via
+  `primary_profile` in configs/model-sessions.json instead of a hardcoded
+  profiles['qwen38'] lookup. All live-verified against the running profile.
+- Phase 5 complete: unittest discover 89/89, make proxy-test 154/154.
 
 ### Phase 6 — Repo/directory rename (blocked on approval)
 

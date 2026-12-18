@@ -12,23 +12,34 @@
 #   3. bounded health wait on :$PORT.
 #
 # Requires the macOS login agent: run 'make service-register' once (or
-# 'make install-launchd'). This script restarts whichever profile the plist
-# already carries (default qwen38). To switch to a different profile, use
-# scripts/switch-model.sh <profile>, which re-registers the job with that
-# profile's MODEL_PROFILE; for a one-off manual start outside launchd:
+# 'make install-launchd'). This script restarts a launchd-managed profile:
+# with no PROFILE it restarts whichever profile the job already carries (the
+# active profile); with PROFILE set it re-registers the job for that profile
+# first (qwen38/27b use the built-in defaults; any configs/models/<name>.env
+# name is accepted). For a whole-stack switch window prefer
+# scripts/switch-model.sh <profile>; for a one-off manual start outside
+# launchd:
 #   source configs/models/crow-9b.env
 #   ( ./scripts/start-turboquant.sh >> logs/model-server.log 2>&1 & disown ) >/dev/null 2>&1
 #
-# Usage: PROFILE=qwen38 ./scripts/restart-turboquant.sh   (qwen38 = default)
+# Usage: ./scripts/restart-turboquant.sh              # restart active profile
+#        PROFILE=nanbeige4-3b-q8 ./scripts/restart-turboquant.sh
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 source "$SCRIPT_DIR/_common.sh"   # PORT, wait_for_health, ...
 
-PROFILE="${PROFILE:-qwen38}"
+# Default to the active profile (launchd job env / mirror / fallback). Track
+# whether the caller named one explicitly: an explicit profile is rendered into
+# the job before restart, while the implicit default keeps whatever profile the
+# job already carries.
+if [[ -n "${PROFILE:-}" ]]; then PROFILE_REQUESTED=1; else PROFILE_REQUESTED=""; fi
+PROFILE="${PROFILE:-$("$REPO/scripts/active-profile.sh")}"
 case "$PROFILE" in
   qwen38|27b) ;;
-  *) die "restart supports the launchd-managed qwen38 profile; for $PROFILE see the header comment" ;;
+  *) [[ -f "$REPO/configs/models/$PROFILE.env" ]] || {
+       echo "unknown profile: $PROFILE (no configs/models/$PROFILE.env)" >&2
+       exit 2; } ;;
 esac
 
 [[ "$(uname -s)" == Darwin ]] || die "restart requires the macOS launchd agent (make service-register)"
@@ -46,7 +57,13 @@ mkdir -p "$REPO/logs"
 if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t >/dev/null 2>&1; then
   die "port $PORT is still in use after stop-all; investigate before restart"
 fi
-"$REPO/scripts/service.sh" register
+# When an explicit profile was requested, render it into the job first so the
+# restarted server matches; without PROFILE the job keeps its current profile.
+if [[ -n "$PROFILE_REQUESTED" ]]; then
+  MODEL_PROFILE="$PROFILE" "$REPO/scripts/service.sh" register
+else
+  "$REPO/scripts/service.sh" register
+fi
 
 # 3) Bounded wait so load failures surface (27B load: 20-40 s).
 if wait_for_health "$PORT" 240; then

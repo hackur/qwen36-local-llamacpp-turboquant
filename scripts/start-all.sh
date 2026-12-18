@@ -4,8 +4,9 @@
 # optional classifier the proxy can use, not a required component.
 #
 # Usage:
-#   ./scripts/start-all.sh [profile]   # profile: qwen38 (default) or a
-#                                      # configs/models/<name>.env name
+#   ./scripts/start-all.sh [profile]   # profile defaults to the active one;
+#                                      # qwen38 or a configs/models/<name>.env
+#                                      # name selects explicitly
 #   LAYA=1 ./scripts/start-all.sh      # also (re)start the Laya classifier
 #
 # The model is started via scripts/restart-turboquant.sh (stop + background
@@ -18,7 +19,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO/scripts/_common.sh"   # PORT, PORT_PROXY, PORT_LAYA, wait_for_health
 
-PROFILE="${1:-qwen38}"
+PROFILE="${1:-$("$REPO/scripts/active-profile.sh")}"
 LAYA="${LAYA:-0}"
 
 case "$PROFILE" in

@@ -36,8 +36,23 @@ class LauncherDryRunTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    # Runtime knobs the launchers read from the environment. A developer
+    # shell (or a sourced profile env) may export any of these; they must not
+    # leak into dry-run assertions. Everything else in os.environ is kept.
+    RUNTIME_KEYS = (
+        "MODEL_PROFILE", "SERVER_BIN", "MODEL_FILE", "MMPROJ_FILE",
+        "TURBOQUANT_BIN", "MAINLINE_BIN", "MODEL_NAME", "PORT", "CTX",
+        "KV_K", "KV_V", "MTP", "MTP_TYPE", "MTP_MIN", "MTP_MAX", "MTP_CHAIN",
+        "MTP_P_MIN", "AGENT", "METRICS", "REASONING_PRESERVE", "MCP_CONFIG",
+        "IMAGE_MIN_TOKENS", "TEMP", "TOP_P", "TOP_K", "MIN_P",
+        "PRESENCE_PENALTY", "REPEAT_PENALTY", "GPU_LAYERS", "FLASH_ATTN",
+        "PARALLEL", "CORS_ORIGINS",
+    )
+
     def run_launcher(self, script, **overrides):
         env = os.environ.copy()
+        for key in self.RUNTIME_KEYS:
+            env.pop(key, None)
         env.update(
             {
                 "MODEL_FILE": str(self.model),

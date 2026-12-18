@@ -245,7 +245,9 @@ draw() {
 
   # ── LAUNCHD ────────────────────────────────────────────────────────────
   hdr "LAUNCHD"
-  local ld; ld=$(launchctl list 2>/dev/null | grep "com.local.qwen3-8.turboquant" || true)
+  # Match the current family-free label or the pre-rename legacy label so the
+  # dashboard is correct on hosts mid-migration.
+  local ld; ld=$(launchctl list 2>/dev/null | grep -E "$SERVICE_LABEL|$SERVICE_LEGACY_LABEL" || true)
   if [[ -n "$ld" ]]; then
     local ld_pid ld_status ld_label
     read -r ld_pid ld_status ld_label <<< "$ld"
@@ -255,7 +257,7 @@ draw() {
       kv "$ld_label" "${C_GRN}running pid=$ld_pid${C_R}"
     fi
   else
-    if [[ -f "$HOME/Library/LaunchAgents/com.local.qwen3-8.turboquant.plist" ]]; then
+    if [[ -f "$HOME/Library/LaunchAgents/$SERVICE_LABEL.plist" || -f "$HOME/Library/LaunchAgents/$SERVICE_LEGACY_LABEL.plist" ]]; then
       kvm "agent" "registered but stopped (run 'make service-start')"
     else
       kvm "agent" "unregistered (run 'make service-register' to enable auto-start)"

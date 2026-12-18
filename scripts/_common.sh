@@ -9,6 +9,12 @@ if [[ ! -f "$REPO/configs/runtime.env" ]]; then
   return 1 2>/dev/null || exit 1
 fi
 source "$REPO/configs/runtime.env"
+# Service identity (launchd label + legacy label for pre-rename hosts).
+if [[ -f "$REPO/configs/service.env" ]]; then
+  source "$REPO/configs/service.env"
+fi
+: "${SERVICE_LABEL:=com.local.model-harness}"
+: "${SERVICE_LEGACY_LABEL:=com.local.qwen3-8.turboquant}"
 
 MODEL_FILE="${MODEL_FILE:-$REPO/models/qwen38-27b.gguf}"
 MMPROJ_FILE="${MMPROJ_FILE-$REPO/models/qwen38-27b.mmproj.gguf}"

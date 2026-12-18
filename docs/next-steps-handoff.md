@@ -17,7 +17,7 @@ on this date unless marked otherwise.
 
 | Service | Port | State |
 | --- | --- | --- |
-| Model server (`:10501`) | 10501 | UP — launchd job `com.local.qwen3-8.turboquant`, profile `qwen4-35b-a3b-unbound-q4km` (Qwen4-35B-A3B-Unbound Q4_K_M, isolated `.runtime/llama.cpp-qwen4-v1.1.1` engine), alias `qwen4-35b-a3b-unbound-q4km-local`, 262,144 ctx |
+| Model server (`:10501`) | 10501 | UP — launchd job `com.local.model-harness` (renamed from `com.local.qwen3-8.turboquant` on the normalization branch), profile `qwen4-35b-a3b-unbound-q4km` (Qwen4-35B-A3B-Unbound Q4_K_M, isolated `.runtime/llama.cpp-qwen4-v1.1.1` engine), alias `qwen4-35b-a3b-unbound-q4km-local`, 262,144 ctx |
 | Compaction proxy | 11500 | UP — mode `shadow`, JEV gate on (local-only → Laya). Started manually this session; see caveat below |
 | Laya classifier | 18000 | UP — typed-decisions checkpoint, CPU |
 | Baseline | 10500 | down (expected) |

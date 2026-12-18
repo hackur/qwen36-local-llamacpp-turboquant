@@ -1,8 +1,11 @@
 # macOS model service
 
 The model server can run as a per-user macOS LaunchAgent named
-`com.local.qwen3-8.turboquant`. Its plist lives at
-`~/Library/LaunchAgents/com.local.qwen3-8.turboquant.plist`. The agent starts
+`com.local.model-harness` (label from `configs/service.env`; hosts registered
+before the 2026-12-18 rename carry the legacy label
+`com.local.qwen3-8.turboquant`, and `scripts/service.sh` migrates them on the
+next register/status/stop). Its plist lives at
+`~/Library/LaunchAgents/com.local.model-harness.plist`. The agent starts
 at login and has `KeepAlive=true`, so launchd restarts it after a process exit.
 It manages only the model server on `:10501`; the optional Node compaction
 proxy on `:11500` is independent.

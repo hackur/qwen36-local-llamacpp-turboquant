@@ -21,7 +21,13 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LABEL=com.local.qwen3-8.turboquant
+# Service identity comes from configs/service.env (family-free label plus the
+# pre-rename legacy label so hosts mid-migration still resolve).
+LABEL=com.local.model-harness
+LEGACY_LABEL=com.local.qwen3-8.turboquant
+if [[ -f "$REPO/configs/service.env" ]]; then
+  source "$REPO/configs/service.env"
+fi
 MIRROR="$REPO/data/active-profile"
 
 write_mirror=false
@@ -32,15 +38,18 @@ resolve() {
     printf '%s\n' "$MODEL_PROFILE"
     return 0
   fi
-  if [[ "$(uname -s)" == "Darwin" ]] && launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
-    local job_profile
-    job_profile="$(launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null \
-      | awk '/environment = \{/{inenv=1} inenv && /MODEL_PROFILE =>/{gsub(/.*=> |}/,""); print; exit}')"
-    if [[ -n "$job_profile" ]]; then
-      printf '%s\n' "$job_profile"
-      return 0
+  local candidate
+  for candidate in "$LABEL" "$LEGACY_LABEL"; do
+    if [[ "$(uname -s)" == "Darwin" ]] && launchctl print "gui/$(id -u)/$candidate" >/dev/null 2>&1; then
+      local job_profile
+      job_profile="$(launchctl print "gui/$(id -u)/$candidate" 2>/dev/null \
+        | awk '/environment = \{/{inenv=1} inenv && /MODEL_PROFILE =>/{gsub(/.*=> |}/,""); print; exit}')"
+      if [[ -n "$job_profile" ]]; then
+        printf '%s\n' "$job_profile"
+        return 0
+      fi
     fi
-  fi
+  done
   if [[ -r "$MIRROR" ]]; then
     local mirrored
     mirrored="$(head -1 "$MIRROR" | tr -d '[:space:]')"

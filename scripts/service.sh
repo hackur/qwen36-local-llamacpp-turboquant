@@ -7,11 +7,38 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # profile selected by scripts/switch-model.sh (default: qwen38). switch-model.sh
 # passes the selected profile here via MODEL_PROFILE before re-registering.
 MODEL_PROFILE="${MODEL_PROFILE:-qwen38}"
-source "$REPO/scripts/_common.sh"   # provides PORT
-LABEL=com.local.qwen3-8.turboquant
+source "$REPO/scripts/_common.sh"   # provides PORT, SERVICE_LABEL, SERVICE_LEGACY_LABEL
+# The launchd job label comes from configs/service.env (family-free). On hosts
+# still carrying the pre-rename plist/job, resolve against the legacy label so
+# status/stop keep working and register performs a one-time migration.
+if [[ -f "$HOME/Library/LaunchAgents/$SERVICE_LEGACY_LABEL.plist" ]] \
+  && launchctl print "gui/$(id -u)/$SERVICE_LEGACY_LABEL" >/dev/null 2>&1 \
+  && ! launchctl print "gui/$(id -u)/$SERVICE_LABEL" >/dev/null 2>&1; then
+  LABEL="$SERVICE_LEGACY_LABEL"
+else
+  LABEL="$SERVICE_LABEL"
+fi
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 TARGET="gui/$(id -u)/$LABEL"
 DOMAIN="gui/$(id -u)"
+
+# Migrate a pre-rename host to the family-free label: bootout the old job,
+# remove its plist, then fall through to normal registration under SERVICE_LABEL.
+# The server restarts briefly (RunAtLoad); the selected profile is preserved
+# because it is carried over from the old plist's MODEL_PROFILE.
+migrate_legacy_label() {
+  [[ "$LABEL" == "$SERVICE_LEGACY_LABEL" ]] || return 0
+  local old_profile=""
+  old_profile="$(launchctl print "gui/$(id -u)/$SERVICE_LEGACY_LABEL" 2>/dev/null \
+    | awk '/environment = \{/{inenv=1} inenv && /MODEL_PROFILE =>/{gsub(/.*=> |}/,""); print; exit}')"
+  echo "migrating launchd job: $SERVICE_LEGACY_LABEL -> $SERVICE_LABEL (profile: ${old_profile:-$MODEL_PROFILE})"
+  launchctl bootout "gui/$(id -u)/$SERVICE_LEGACY_LABEL" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/$SERVICE_LEGACY_LABEL.plist"
+  LABEL="$SERVICE_LABEL"
+  PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+  TARGET="gui/$(id -u)/$LABEL"
+  [[ -n "$old_profile" ]] && MODEL_PROFILE="$old_profile"
+}
 
 [[ "$(uname -s)" == Darwin ]] || { echo "launchd service management requires macOS" >&2; exit 1; }
 
@@ -69,6 +96,7 @@ ensure_port_available() {
 
 case "${1:-}" in
   status)
+    migrate_legacy_label
     if [[ -f "$PLIST" ]]; then echo "registered: $PLIST"; else echo "unregistered"; fi
     if loaded; then
       echo "loaded: $TARGET"
@@ -86,6 +114,7 @@ case "${1:-}" in
     run_install_check
     ;;
   register)
+    migrate_legacy_label
     if [[ ! -f "$PLIST" ]]; then
       mkdir -p "$(dirname "$PLIST")" "$REPO/logs"
     fi
@@ -97,7 +126,7 @@ case "${1:-}" in
     # Escape sed replacement metacharacters in the profile name too (dots in
     # profile names would otherwise be treated as regex groups).
     escaped_profile="$(printf '%s' "$MODEL_PROFILE" | sed 's/[&|\\]/\\&/g')"
-    sed -e "s|__REPO__|$escaped_repo|g" -e "s|__PROFILE__|$escaped_profile|g" "$REPO/configs/launchd-plist.template" > "$PLIST"
+    sed -e "s|__REPO__|$escaped_repo|g" -e "s|__PROFILE__|$escaped_profile|g" -e "s|__LABEL__|$LABEL|g" "$REPO/configs/launchd-plist.template" > "$PLIST"
     plutil -lint "$PLIST" >/dev/null
     # Mirror the selected profile to gitignored data/active-profile so cheap
     # consumers can read it without launchctl. The job environment remains the
@@ -120,6 +149,7 @@ case "${1:-}" in
     echo "started: $TARGET (model readiness may take time)"
     ;;
   stop)
+    migrate_legacy_label
     if loaded; then launchctl bootout "$TARGET"; fi
     # A previous kill may have orphaned a server outside the launchd job.
     "$REPO/scripts/stop-all.sh" --processes-only

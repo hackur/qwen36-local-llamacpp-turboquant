@@ -32,7 +32,8 @@ Qwen round-trip acceptance passed; see [Laya setup and evidence](laya.md).
 
 ## Runtime observed 2026-12-16
 
-The launchd job `com.local.qwen3-8.turboquant` is loaded and runs the
+The launchd job (then labeled `com.local.qwen3-8.turboquant`; renamed to
+`com.local.model-harness` on 2026-12-18) is loaded and runs the
 Qwen4-35B-A3B-Unbound Q4_K_M profile (switched via
 `scripts/switch-model.sh`, plist carries that `MODEL_PROFILE`) on `:10501`
 from the isolated `.runtime/llama.cpp-qwen4-v1.1.1` engine, 262,144 context,

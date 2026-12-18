@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key>           <string>com.local.qwen3-8.turboquant</string>
+  <key>Label</key>           <string>__LABEL__</string>
   <key>ProgramArguments</key>
   <array>
     <!-- `foreground` makes start-turboquant.sh exec llama-server as its direct
@@ -26,4 +26,5 @@
 </dict>
 </plist>
 
-<!-- __REPO__ and __PROFILE__ are replaced by scripts/service.sh register. See docs/service.md. -->
+<!-- __REPO__, __PROFILE__ and __LABEL__ are replaced by scripts/service.sh
+     register (label from configs/service.env). See docs/service.md. -->

@@ -20,6 +20,23 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def service_labels():
+    """(current, legacy) launchd labels from configs/service.env.
+
+    Falls back to the documented defaults when the env file is absent so a
+    partially checked-out tree still behaves."""
+    current, legacy = 'com.local.model-harness', 'com.local.qwen3-8.turboquant'
+    env_file = ROOT / 'configs' / 'service.env'
+    if env_file.is_file():
+        for line in env_file.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if line.startswith(': "${SERVICE_LABEL:='):
+                current = line.split(':=', 1)[1].rstrip('}"')
+            elif line.startswith(': "${SERVICE_LEGACY_LABEL:='):
+                legacy = line.split(':=', 1)[1].rstrip('}"')
+    return current, legacy
+
+
 def name_ok(value):
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}', value):
         raise ValueError('session names must be 1-64 letters, digits, dots, underscores or hyphens')
@@ -177,7 +194,12 @@ class Sessions:
         Best effort: if the launchd login agent is registered it is (re)loaded
         and owns the server from there; otherwise the primary is simply gone
         and 'make start' restores it manually. Failures are reported, never raised."""
-        if (Path.home() / 'Library' / 'LaunchAgents' / 'com.local.qwen3-8.turboquant.plist').is_file():
+        labels = service_labels()
+        plist_present = any(
+            (Path.home() / 'Library' / 'LaunchAgents' / f'{label}.plist').is_file()
+            for label in labels
+        )
+        if plist_present:
             result = subprocess.run(['bash', str(ROOT / 'scripts' / 'service.sh'), 'start'],
                                     cwd=ROOT, capture_output=True, text=True, timeout=60)
             if result.returncode:

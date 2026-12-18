@@ -57,6 +57,22 @@ class ActiveProfileTests(unittest.TestCase):
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("printf 'qwen38\\n'", text)
 
+    def test_service_identity_is_family_free_and_shared(self):
+        # configs/service.env is the single source of truth for the launchd
+        # label; the resolver and service script must both read it rather than
+        # hardcode a family-specific label.
+        env_text = (REPO / "configs" / "service.env").read_text(encoding="utf-8")
+        self.assertIn("SERVICE_LABEL:=com.local.model-harness", env_text)
+        self.assertIn("SERVICE_LEGACY_LABEL:=com.local.qwen3-8.turboquant", env_text)
+        resolver = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('source "$REPO/configs/service.env"', resolver)
+        service = (REPO / "scripts" / "service.sh").read_text(encoding="utf-8")
+        self.assertIn("SERVICE_LABEL", service)
+        # The plist template must render the label from the register call.
+        template = (REPO / "configs" / "launchd-plist.template").read_text(encoding="utf-8")
+        self.assertIn("__LABEL__", template)
+        self.assertIn("s|__LABEL__|$LABEL|g", service)
+
 
 if __name__ == "__main__":
     unittest.main()

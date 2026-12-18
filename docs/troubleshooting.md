@@ -26,7 +26,8 @@ so a stray Inkling or Qwen4 server is stopped by the same command.
 
 The launchd job runs whatever `MODEL_PROFILE` its plist carries. Check it with
 `scripts/service.sh status` and by reading
-`~/Library/LaunchAgents/com.local.qwen3-8.turboquant.plist`; re-run
+`~/Library/LaunchAgents/com.local.model-harness.plist` (legacy hosts: the
+same path under `com.local.qwen3-8.turboquant`); re-run
 `./scripts/switch-model.sh <profile>` to re-register the job with the intended
 profile. A profile whose `SERVER_BIN` engine or artifacts are missing fails at
 boot — `logs/launchd.err` and `logs/model-server.log` name the missing path.

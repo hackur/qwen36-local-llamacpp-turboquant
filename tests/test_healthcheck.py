@@ -57,7 +57,9 @@ class HealthcheckTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "multiple models"):
             self.run_check()
         with self.assertRaisesRegex(ValueError, "not advertised"):
-            self.run_check(model="qwen3.8-local")
+            # Any alias the fake server does not advertise must be refused;
+            # deliberately family-neutral (the checker serves every profile).
+            self.run_check(model="some-other-profile-local")
         self.assertEqual(self.posts, [])
         self.run_check(model="crow-9b-local")
         self.assertEqual(self.posts[0]["model"], "crow-9b-local")

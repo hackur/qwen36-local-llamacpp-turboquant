@@ -40,10 +40,21 @@ descriptive messages.
 
 ## B. Docs sweep (live docs still framing qwen38 as THE runtime)
 
-- [ ] **6. Triage docs by class.** Classify every docs/*.md hit from the
-  inventory: *frozen record* (script-audit, single-engine-consolidation,
-  engine-normalization history sections — leave), *live doc* (fix framing),
-  *per-model guide* (qwen4-local, nanbeige4-3b-local — keep literals).
+- [x] **6. Triage docs by class.** DONE. Classification:
+  - *Frozen record* (leave alone): script-audit-2026-10-26.md,
+    single-engine-consolidation.md, engine-normalization.md,
+    functional-verification.md, references.md, upstream-tracking.md.
+  - *Per-model guide* (keep literals): qwen4-local.md, nanbeige4-3b-local.md,
+    experimental-models.md, install-models.md (title says Qwen3.8 but content
+    is about the built-in profile's artifacts — keep).
+  - *Live doc* (fix framing): usage.md, api.md, multimodal.md, demo-chat.md,
+    proxy.md, hooks-middleware.md, model-selection.md, service.md,
+    system-info.md, troubleshooting.md, architecture.md, compaction-strategy.md,
+    benchmarking-discipline.md, model-arrangements.md, laya.md, offline-mode.md,
+    speculative-decoding.md, watermark-tuning.md, agent-harness.md,
+    mcp-integration.md, offline-validation.md.
+  - *Root docs*: README.md (fix), CONTRIBUTING.md (clean), SECURITY.md (1 hit,
+    check context).
 
 - [ ] **7. Fix live-doc framing.** docs/usage.md, api.md, multimodal.md,
   demo-chat.md, proxy.md, hooks-middleware.md, model-selection.md, service.md,
@@ -67,39 +78,35 @@ descriptive messages.
 
 ## C. Guard rails so literals cannot creep back
 
-- [ ] **11. Extend the no-family-literals guard test.** Add a repo-wide test
-  (tests/test_no_family_literals.py) that greps scripts/, Makefile, proxy/src,
-  tests/ for `qwen3[68]|qwen3\.8` outside an explicit allowlist file
-  (configs/models/*.env, configs/runtime.env, the smoke-suite exception list,
-  this tasklist). Wire it into make check via static-check or unittest
-  discovery automatically.
+- [x] **11. Extend the no-family-literals guard test.** DONE:
+  tests/test_no_family_literals.py scans scripts/, Makefile, proxy/src, tests/
+  against tests/family-literal-allowlist.txt (explicit path:line entries with
+  reasons). Stale-entry detection ensures the allowlist cannot rot. Wired into
+  make check via unittest discovery.
 
-- [ ] **12. render-client-configs --check in preflight.** Make
-  `scripts/preflight.sh` (or make preflight) run
-  `render-client-configs.sh --check` and fail with the remediation command, so
-  stale client pins are caught before any publish window.
+- [x] **12. render-client-configs --check in preflight.** DONE: preflight.sh
+  runs render-client-configs.sh --check and fails with the remediation command.
 
-- [ ] **13. active-profile mirror freshness check.** status.sh should warn when
-  data/active-profile disagrees with the launchd job's MODEL_PROFILE (drift
-  detector for the phase-1 mirror).
+- [x] **13. active-profile mirror freshness check.** DONE: status.sh warns when
+  data/active-profile disagrees with the loaded launchd job's MODEL_PROFILE.
 
 ## D. Verification hardening
 
-- [ ] **14. Dry-run diff harness as a test.** Promote the manual "all eight
-  profiles bit-identical" procedure into tests/test_profile_dryruns.py: clean
-  env, fake server help, capture dry-run per profile, assert expected alias/
-  KV/MTP flags per profile from its env file (no tmpdir noise). This locks the
-  phase-3 acceptance permanently.
+- [x] **14. Dry-run diff harness as a test.** DONE:
+  tests/test_profile_dryruns.py runs every profile (built-in + all env files)
+  through a clean-env dry-run with fake server/artifacts, asserts alias/ctx/KV/
+  MTP/vision flags match the resolved knob values through the full layering
+  chain (profile → runtime.env → defaults.env → _common.sh fallbacks).
 
-- [ ] **15. Switch-route end-to-end test.** Add a bounded integration test
-  (marked slow/skip-by-default) that runs `switch-model.sh` to a cheap profile
-  (nanbeige4-3b or crow), verifies health + alias + status output, then switch
-  back — proving the whole normalized chain (plist label, mirror, client
-  render hint) works live.
+- [x] **15. Switch-route end-to-end test.** DONE:
+  tests/test_switch_route_e2e.py (skipped by default; RUN_SLOW_TESTS=1 to run)
+  switches to crow-9b, verifies health/alias/mirror/status/render-check,
+  switches back, restores all state.
 
-- [ ] **16. Proxy soak smoke through the normalized path.** One bounded
-  tools-bearing request through :11500 asserting telemetry records the active
-  alias and tool_filter selected/dropped sets name real harness tools.
+- [x] **16. Proxy soak smoke through the normalized path.** DONE: one
+  tools-bearing request through :11500 confirmed telemetry records model=
+  qwen4-35b-a3b-unbound-q4km-local (active alias) and tool_filter selected=
+  [read_file, write_file], dropped=[] (real harness tool names).
 
 ## E. Merge and push window (needs your decisions)
 

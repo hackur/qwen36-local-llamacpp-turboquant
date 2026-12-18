@@ -1,7 +1,19 @@
-# Next steps handoff — 2026-12-17
+# Next steps handoff — 2026-12-18
 
 Snapshot for starting a fresh conversation. Everything below was verified live
 on this date unless marked otherwise.
+
+## Normalization branch status (2026-12-18)
+
+Branch `refactor/normalization` completes phases 0–5 of the normalization plan
+(NORMALIZATION-PLAN.md): active-profile resolver, launchd label rename to
+`com.local.model-harness`, defaults split into family-neutral + profile layers,
+client-config tracking via `scripts/render-client-configs.sh`, proxy same-model
+paths following the request alias, docs sweep, guard tests (no-family-literals,
+per-profile dry-runs, switch-route e2e), and preflight/status drift detectors.
+Gates: unittest 96/96, proxy-test 154/154, preflight passed. Privacy scan finds
+home paths in pre-existing historical commits (task 18 decision pending).
+Remaining: merge to main, push, repo rename (phase 6).
 
 ## Project location and identity
 

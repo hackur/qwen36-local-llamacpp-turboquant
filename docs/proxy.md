@@ -3,7 +3,8 @@
 The optional Node proxy listens on `:11500` and forwards to whatever model
 server runs on `:10501` — by default the Qwen3.8 runtime, but after a profile
 switch any profile using port 10501 (the summarizer's configured
-`qwen3.8-local` model string then needs updating in `proxy/config.yaml`, and
+the active profile's alias then needs updating in `proxy/config.yaml` (or run
+`scripts/render-client-configs.sh`), and
 clients should send the switched profile's alias). Start it separately, then
 point a client at `:11500`. `make start` and the checked-in editor configs use
 `:10501` directly. This Node proxy is distinct from llama.cpp's WebUI MCP CORS
@@ -21,7 +22,7 @@ In another terminal, send a request through the proxy explicitly:
 ```bash
 curl http://127.0.0.1:11500/v1/chat/completions \
   -H 'content-type: application/json' \
-  -d '{"model":"qwen3.8-local","messages":[{"role":"user","content":"Hello"}]}'
+  -d '{"model":"<active-alias>","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
 Configuration is in `proxy/config.yaml`. Main modes are `passthrough`,

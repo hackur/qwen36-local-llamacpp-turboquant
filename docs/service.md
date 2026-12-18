@@ -15,8 +15,8 @@ The job is profile-aware: registration renders `MODEL_PROFILE` into the plist's
 `scripts/start-turboquant.sh` sources `configs/models/$MODEL_PROFILE.env` at
 every boot or crash restart. `scripts/switch-model.sh <profile>` sets that
 variable before re-registering, so whichever profile was last selected is the
-one launchd brings back after a reboot or crash. The default is `qwen38`
-(the built-in profile: configs/defaults.env plus the qwen38 layer in
+one launchd brings back after a reboot or crash. The default is the built-in
+profile (configs/defaults.env plus the runtime.env layer in
 configs/runtime.env); every other profile must name an
 existing env file. Profile-specific engines (a `SERVER_BIN` override) and
 sampling live entirely in the env file — see the per-model guides linked from
@@ -42,7 +42,7 @@ stop, and restart the model.
 | --- | --- |
 | `make service-install` | First-run bootstrap: verify the vendored `llama-server` build, launcher, and plist template exist, then register, load, and wait (up to 180 s) until the `:10501` listener answers. Fails with an actionable message at the first broken step. |
 | `make service-status` | Show plist registration, launchd load state, and the `:10501` listener. |
-| `make service-register` | Render the plist from the checked-in template (always, so it tracks script changes) and load it, with `MODEL_PROFILE` set to the current profile (default `qwen38`; `switch-model.sh` passes its choice). Starts the model. Refuses to load while a non-launchd server owns `:10501` (that would crash-loop on the port bind); `make stop` first. |
+| `make service-register` | Render the plist from the checked-in template (always, so it tracks script changes) and load it, with `MODEL_PROFILE` set to the current profile (default: built-in; `switch-model.sh` passes its choice). Starts the model. Refuses to load while a non-launchd server owns `:10501` (that would crash-loop on the port bind); `make stop` first. |
 | `make service-stop` or `make stop` | Unload the job and stop this repository's model processes. Keep the plist, so you can start it later. |
 | `make service-start` | Load the registered job again. |
 | `make service-restart` | Stop and start the registered job, then wait for the `:10501` listener. |
@@ -70,7 +70,7 @@ Stack-level:
 | --- | --- |
 | `make start-all [M=<profile>]` | Model + proxy, background (`LAYA=1` adds the classifier). |
 | `make restart-all [M=<profile>]` | `make stop` first, then `make start-all`. |
-| `make restart [M=<profile>]` | Restart the model profile via `scripts/restart-turboquant.sh`. The launchd-managed `qwen38` profile is the default: it stops everything, re-registers from the template, and waits for health — the job owns the server from that point. Other profiles are restarted through `scripts/switch-model.sh <profile>` instead, which re-registers the job with that profile's `MODEL_PROFILE`; see the script header for the manual background pattern. |
+| `make restart [M=<profile>]` | Restart the model profile via `scripts/restart-turboquant.sh`. The launchd-managed profile is whichever was last selected: it stops everything, re-registers from the template, and waits for health — the job owns the server from that point. Other profiles are restarted through `scripts/switch-model.sh <profile>` instead, which re-registers the job with that profile's `MODEL_PROFILE`; see the script header for the manual background pattern. |
 
 `make start` (plain) starts a background process *outside* launchd; prefer the
 service for anything long-lived. Check model readiness with `make status`;

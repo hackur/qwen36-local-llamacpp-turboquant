@@ -20,7 +20,7 @@ the A/B ports to be listening at a time. Follow the comments in
 `benchmarks/suites/qwen38-features.yaml` to switch configurations. This avoids
 double-loading a 27B model and turning a benchmark into a thermal-throttle test.
 
-The checked-in `qwen38-features.yaml` suite targets the Qwen3.8 primary only.
+The checked-in `qwen38-features.yaml` suite targets the built-in profile only.
 `benchmarks/suites/active-profile-smoke.yaml` is the family-neutral smoke
 suite: it benchmarks whatever profile serves :10501 against the mainline
 baseline on :10500 with generic side labels, so it needs no edits across

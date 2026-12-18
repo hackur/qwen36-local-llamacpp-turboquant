@@ -80,7 +80,7 @@ chosen profile under the launchd agent with `MODEL_PROFILE` set, so crash
 restarts and reboots come back on the model you last switched to. Add
 `--with-proxy` to also bring the proxy back up against the new model alias.
 Available profiles are every `configs/models/*.env` name plus the built-in
-`qwen38` default; `scripts/switch-model.sh --help` lists them.
+default; `scripts/switch-model.sh --help` lists them.
 
 The Heretic variant (`qwen36-27b-heretic`) is a Qwen3.6-27B uncensored
 code finetune with F32 vision projector, MTP disabled, reasoning-preserve
@@ -120,7 +120,7 @@ disabling agent tools and the MCP proxy. See [SECURITY.md](SECURITY.md).
 ## Runtime controls
 
 Family-neutral defaults live in [`configs/defaults.env`](configs/defaults.env);
-the built-in qwen38 profile layers its values from
+the built-in profile layers its values from
 [`configs/runtime.env`](configs/runtime.env), and every other profile from its
 `configs/models/<profile>.env`. Environment
 overrides are intentionally temporary:

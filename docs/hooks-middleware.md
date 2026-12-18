@@ -597,7 +597,7 @@ hooks:
     config:
       min_prose_tokens: 500
       summarizer_url: "http://127.0.0.1:10501"
-      model: "qwen3.8-local"
+      model: "<active-alias>"
       max_tokens: 512
 ```
 

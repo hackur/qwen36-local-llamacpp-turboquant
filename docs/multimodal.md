@@ -12,7 +12,7 @@ button or an OpenAI-compatible content array.
 
 ```json
 {
-  "model": "qwen3.8-local",
+  "model": "<active-alias>",
   "messages": [{
     "role": "user",
     "content": [

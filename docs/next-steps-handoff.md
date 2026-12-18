@@ -150,7 +150,7 @@ Qwen4 MTP sidecar (`--spec-type draft-mtp` with the Q4_0 sidecar) per
 | Proxy | `proxy/` (config `proxy/config.yaml`, tests `proxy/tests/`, evals `proxy/eval/`) |
 | Proxy telemetry | `~/.cache/qwen-compact/logs/*.jsonl`; rehydration store `~/.cache/qwen-compact/tool-results/` |
 | Laya service | `scripts/laya.sh`, `scripts/laya-server.py`, logs `logs/laya.log` |
-| Model server logs | `logs/qwen38.log` (manual starts), `logs/launchd.out` / `logs/launchd.err` (launchd job) |
+| Model server logs | `logs/model-server.log` (manual starts; compat symlink `logs/qwen38.log`), `logs/launchd.out` / `logs/launchd.err` (launchd job) |
 | Docs index | `README.md` → `docs/`; per-model guides: `docs/qwen4-local.md`, `docs/nanbeige4-3b-local.md`, `docs/experimental-models.md` |
 | Validation gates | `make check`, `make proxy-test`, `make preflight`, `scripts/privacy-scan.sh` |
 

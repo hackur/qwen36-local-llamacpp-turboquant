@@ -17,7 +17,7 @@
 # scripts/switch-model.sh <profile>, which re-registers the job with that
 # profile's MODEL_PROFILE; for a one-off manual start outside launchd:
 #   source configs/models/crow-9b.env
-#   ( ./scripts/start-turboquant.sh >> logs/qwen38.log 2>&1 & disown ) >/dev/null 2>&1
+#   ( ./scripts/start-turboquant.sh >> logs/model-server.log 2>&1 & disown ) >/dev/null 2>&1
 #
 # Usage: PROFILE=qwen38 ./scripts/restart-turboquant.sh   (qwen38 = default)
 set -euo pipefail
@@ -54,5 +54,5 @@ if wait_for_health "$PORT" 240; then
   echo "profile $PROFILE restarted via launchd on http://127.0.0.1:$PORT (pid ${SERVER_PID:-?})"
   exit 0
 fi
-echo "ERROR: no healthy server on :$PORT within 240 s; check logs/qwen38.log and logs/launchd.err" >&2
+echo "ERROR: no healthy server on :$PORT within 240 s; check logs/model-server.log and logs/launchd.err" >&2
 exit 1

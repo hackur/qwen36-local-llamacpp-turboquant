@@ -131,5 +131,5 @@ if wait_for_health "$PORT" 240; then
   echo "$log — up on http://127.0.0.1:$PORT (pid $SERVER_PID, launchd-owned)"
   exit 0
 fi
-echo "$log — ERROR: no healthy server on :$PORT within 240 s; check logs/launchd.err and logs/qwen38.log" >&2
+echo "$log — ERROR: no healthy server on :$PORT within 240 s; check logs/launchd.err and logs/model-server.log" >&2
 exit 1

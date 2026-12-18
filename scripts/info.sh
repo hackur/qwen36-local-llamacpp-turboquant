@@ -83,12 +83,15 @@ audit_offline() {
 # ── ENVIRONMENT ─────────────────────────────────────────────────────────────
 draw() {
   clear 2>/dev/null || printf '\ec'
-  printf "${C_BOLD}${C_MAG}Qwen3.8 Local Runtime — Info${C_R}     ${C_DIM}%s${C_R}\n" "$(date '+%Y-%m-%d %H:%M:%S')"
+  local active_profile
+  active_profile="$("$REPO/scripts/active-profile.sh" 2>/dev/null || echo '?')"
+  printf "${C_BOLD}${C_MAG}Local Model Harness — Info${C_R}     ${C_DIM}%s${C_R}\n" "$(date '+%Y-%m-%d %H:%M:%S')"
 
   hdr "ENVIRONMENT"
   kv "repo"      "$REPO"
   kv "branch"    "$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || echo '?')"
   kv "HEAD"      "$(git -C "$REPO" log -1 --format='%h %s' 2>/dev/null | cut -c1-60 || echo '?')"
+  kv "profile"   "$active_profile"
   kv "host"      "$(scutil --get ComputerName 2>/dev/null) — $(sysctl -n machdep.cpu.brand_string 2>/dev/null)"
   kv "macOS"     "$(sw_vers -productVersion 2>/dev/null) (build $(sw_vers -buildVersion 2>/dev/null))"
   kv "uptime"    "$(uptime | sed -E 's/^.*up *([^,]+),.*/\1/')"
@@ -100,7 +103,7 @@ draw() {
 
   # ── SERVERS ────────────────────────────────────────────────────────────
   hdr "SERVERS"
-  for entry in "$PORT:Qwen3.8 full runtime" "$PORT_BASELINE:Qwen3.8 baseline"; do
+  for entry in "$PORT:Model server ($active_profile)" "$PORT_BASELINE:Baseline runtime"; do
     local port="${entry%%:*}" label="${entry#*:}"
     if curl -sf --max-time 1 "http://127.0.0.1:$port/health" >/dev/null 2>&1; then
       local pid; pid=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | head -1)

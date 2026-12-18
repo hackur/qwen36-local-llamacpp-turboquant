@@ -29,7 +29,7 @@ The launchd job runs whatever `MODEL_PROFILE` its plist carries. Check it with
 `~/Library/LaunchAgents/com.local.qwen3-8.turboquant.plist`; re-run
 `./scripts/switch-model.sh <profile>` to re-register the job with the intended
 profile. A profile whose `SERVER_BIN` engine or artifacts are missing fails at
-boot — `logs/launchd.err` and `logs/qwen38.log` name the missing path.
+boot — `logs/launchd.err` and `logs/model-server.log` name the missing path.
 
 ## Memory pressure or slow generation
 

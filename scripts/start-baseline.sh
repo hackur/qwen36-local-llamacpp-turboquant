@@ -7,7 +7,7 @@
 #   (default)            Foreground. The recommended comparison mode: the
 #                        baseline is meant to run side-by-side with a benchmark
 #                        session, and it dies with the terminal by design.
-#   background           Nohup + disown into logs/qwen38-baseline.log, then a
+#   background           Nohup + disown into logs/model-server-baseline.log, then a
 #                        bounded health wait. The whole subshell's fds are
 #                        detached the same way proxy.sh does it, so the caller
 #                        is never blocked by the server's lifetime.
@@ -51,7 +51,10 @@ HELP_OUT="$(server_help "$MAINLINE_BIN")"
 append_runtime_features "$HELP_OUT" baseline
 RUNTIME_FLAGS+=(--cache-type-k f16 --cache-type-v f16)
 
-LOG="$REPO/logs/qwen38-baseline.log"
+# Role-based log name; logs/qwen38-baseline.log remains a compat symlink.
+LOG="$REPO/logs/model-server-baseline.log"
+mkdir -p "$REPO/logs"
+[[ -e "$LOG" || -L "$LOG" ]] || ln -s qwen38-baseline.log "$LOG"
 CMD=("$MAINLINE_BIN" "${RUNTIME_FLAGS[@]}")
 
 if (( DRY_RUN )); then
@@ -79,7 +82,7 @@ ensure_port_free "$PORT"
 preflight_memory
 mkdir -p "$REPO/logs"
 
-log_banner "Starting Qwen3.8 mainline baseline on http://127.0.0.1:$PORT" | tee -a "$LOG"
+log_banner "Starting mainline baseline ($MODEL_NAME) on http://127.0.0.1:$PORT" | tee -a "$LOG"
 {
   echo "  context=$CTX kv=f16/f16 mtp=off vision=on agent=$AGENT"
   echo "  log=$LOG"

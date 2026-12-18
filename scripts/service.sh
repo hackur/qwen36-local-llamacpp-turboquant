@@ -36,7 +36,7 @@ wait_for_listener() {
     return 0
   fi
   echo "ERROR: no healthy server on $PORT after 180 s" >&2
-  echo "  check logs/launchd.err and logs/qwen38.log" >&2
+  echo "  check logs/launchd.err and logs/model-server.log" >&2
   return 1
 }
 

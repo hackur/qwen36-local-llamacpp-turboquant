@@ -17,8 +17,11 @@ probe() {
   echo "up pid=$pid model=$model"
 }
 
-probe "$PORT" "Qwen3.8 full runtime"
-probe "$PORT_BASELINE" "Qwen3.8 baseline"
+# Primary label reflects the active profile (launchd job env / mirror), not a
+# hardcoded model family; the live server's alias is printed per probe anyway.
+ACTIVE_PROFILE="$("$REPO/scripts/active-profile.sh" 2>/dev/null || echo '?')"
+probe "$PORT" "Model server ($ACTIVE_PROFILE)"
+probe "$PORT_BASELINE" "Baseline runtime"
 
 printf '%-28s :%-5s ' "Compaction proxy" "$PORT_PROXY"
 if proxy_info="$(curl -sf --max-time 1 http://127.0.0.1:$PORT_PROXY/proxy/info 2>/dev/null)"; then

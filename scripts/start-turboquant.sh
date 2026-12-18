@@ -52,7 +52,11 @@ fi
 append_runtime_features "$HELP_OUT" full
 RUNTIME_FLAGS+=(--cache-type-k "$KV_K" --cache-type-v "$KV_V")
 
-LOG="$REPO/logs/qwen38.log"
+# Role-based log name; logs/qwen38.log remains a compat symlink so older
+# tooling, docs and muscle memory keep working during the normalization window.
+LOG="$REPO/logs/model-server.log"
+mkdir -p "$REPO/logs"
+[[ -e "$LOG" || -L "$LOG" ]] || ln -s qwen38.log "$LOG"
 if [[ -n "$SERVER_BIN" ]]; then
   CMD=("$BIN" "${RUNTIME_FLAGS[@]}")
 else
@@ -78,7 +82,7 @@ ensure_port_free "$PORT"
 preflight_memory
 mkdir -p "$REPO/logs"
 
-log_banner "Starting Qwen3.8 full runtime on http://127.0.0.1:$PORT" | tee -a "$LOG"
+log_banner "Starting model server ($MODEL_NAME) on http://127.0.0.1:$PORT" | tee -a "$LOG"
 {
   echo "  model=$MODEL_FILE"
   echo "  context=$CTX kv=$KV_K/$KV_V mtp=$MTP_TYPE:$MTP_MIN-$MTP_MAX chain=$MTP_CHAIN"

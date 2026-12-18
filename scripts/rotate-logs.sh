@@ -7,6 +7,10 @@ KEEP_DAYS="${KEEP_DAYS:-7}"
 
 [[ -d "$LOGDIR" ]] || { echo "no logs/ dir"; exit 0; }
 
+# Active model-server logs use role-based names (model-server*.log); the
+# historical qwen38*.log names remain as compat symlinks for older tooling,
+# docs and muscle memory during the normalization window.
+
 # 1. Compress historical logs older than 1 day. Keep the two active log files
 # writable for the running llama-server processes.
 find "$LOGDIR" -type f -name "*.log" -mtime +0 \
@@ -16,8 +20,8 @@ find "$LOGDIR" -type f -name "*.log" -mtime +0 \
 # 2. Delete compressed logs older than KEEP_DAYS.
 find "$LOGDIR" -type f -name "*.log.gz" -mtime "+$KEEP_DAYS" -print -delete
 
-# 3. Truncate an active Qwen3.8 log if it exceeds 100 MB. The copy preserves
-# the complete pre-truncation record for the normal compression pass.
+# 3. Truncate an active model-server log if it exceeds 100 MB. The copy
+# preserves the complete pre-truncation record for the compression pass.
 for f in "$LOGDIR/qwen38.log" "$LOGDIR/qwen38-baseline.log"; do
   [[ -f "$f" ]] || continue
   # `stat` flags differ between macOS BSD and GNU coreutils — `wc -c` is POSIX everywhere.

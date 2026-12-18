@@ -37,27 +37,27 @@ preflight: ## Validate tools, engines, model artifacts, and required server flag
 check: ## Run all local static and unit checks without starting the model
 	./scripts/static-check.sh
 
-start: ## Start the complete Qwen3.8 runtime in the background on :$(PORT)
+start: ## Start the model server (active profile) in the background on :$(PORT)
 	@if curl -sf --max-time 1 http://127.0.0.1:$(PORT)/health >/dev/null 2>&1; then \
-		echo "Qwen3.8 is already running on :$(PORT)"; \
+		echo "model server is already running on :$(PORT)"; \
 	else \
 		mkdir -p logs; \
-		./scripts/start-turboquant.sh >> logs/qwen38.log 2>&1 & \
-		echo "starting Qwen3.8; log -> logs/qwen38.log"; \
+		./scripts/start-turboquant.sh >> logs/model-server.log 2>&1 & \
+		echo "starting model server; log -> logs/model-server.log"; \
 		if scripts/_wait.sh $(PORT) 180; then \
-			echo "Qwen3.8 healthy on :$(PORT)"; \
+			echo "model server healthy on :$(PORT)"; \
 		else \
-			echo "WARNING: Qwen3.8 not healthy on :$(PORT) within 180 s — check logs/qwen38.log"; \
+			echo "WARNING: model server not healthy on :$(PORT) within 180 s — check logs/model-server.log"; \
 		fi; \
 	fi
 
-start-foreground: ## Start the complete Qwen3.8 runtime in the foreground
+start-foreground: ## Start the model server (active profile) in the foreground
 	./scripts/start-turboquant.sh
 
-start-offline: ## Start Qwen3.8 without agent tools or the WebUI MCP proxy
+start-offline: ## Start the model server without agent tools or the WebUI MCP proxy
 	AGENT=0 MCP_CONFIG= ./scripts/start-turboquant.sh
 
-start-baseline: ## Start the same Qwen3.8 model on mainline with f16 KV and no MTP
+start-baseline: ## Start the same model as the primary on mainline with f16 KV and no MTP
 	PORT=$(PORT_BASELINE) CTX=32768 ./scripts/start-baseline.sh
 
 start-all: ## Start the model server + compaction proxy in the background

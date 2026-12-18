@@ -84,16 +84,23 @@ rewrite.
   documented fallback string). 3/3 OK.
 - Nothing consumes it yet; phases 2–4 switch over one at a time.
 
-### Phase 2 — Status/labels/log names (user-visible lies first)
+### Phase 2 — Status/labels/log names (user-visible lies first) — DONE except launchd label, 2026-12-18
 
-- `scripts/status.sh`, `scripts/info.sh`: replace "Qwen3.8 full runtime" with
-  the active profile name + alias from the live server (fixes handoff defect).
-- `logs/qwen38.log` → role-based name (`logs/model-server.log`) with a
-  compat symlink for one release cycle; update `service.sh` messages,
-  `rotate-logs.sh`, docs references.
-- launchd label `com.local.qwen3-8.turboquant` → `com.local.model-harness`
-  (or similar family-free name) via the plist template + a one-time
-  re-register; keep the old job unload path documented for rollback.
+- `scripts/status.sh` / `info.sh`: primary line now reads "Model server
+  (<active profile>)" resolved through scripts/active-profile.sh; info header
+  is "Local Model Harness — Info" with a new `profile` row (fixes handoff
+  defect). Verified live: status shows the unbound-q4km profile correctly.
+- Log names: launchers write `logs/model-server.log` and
+  `logs/model-server-baseline.log`; compat symlinks `qwen38*.log` created in
+  logs/ (gitignored) and auto-created by the launchers. rotate-logs.sh keeps
+  rotating the real files under their historical names; error messages in
+  service.sh, switch-model.sh, restart-turboquant.sh and Makefile targets now
+  name the role-based paths. Launcher banners use `$MODEL_NAME` instead of a
+  hardcoded family. Docs (troubleshooting, handoff cheat-sheet) updated.
+- DEFERRED: launchd label `com.local.qwen3-8.turboquant` → family-free name.
+  Renaming requires bootout + re-register under the new plist path and touches
+  active-profile.sh's LABEL constant; do it as its own commit with a live
+  reload verification, not bundled here.
 
 ### Phase 3 — Defaults layer split
 

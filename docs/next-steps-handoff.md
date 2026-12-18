@@ -3,17 +3,31 @@
 Snapshot for starting a fresh conversation. Everything below was verified live
 on this date unless marked otherwise.
 
-## Normalization branch status (2026-12-18)
+## Normalization status (2026-12-18)
 
-Branch `refactor/normalization` completes phases 0–5 of the normalization plan
-(NORMALIZATION-PLAN.md): active-profile resolver, launchd label rename to
-`com.local.model-harness`, defaults split into family-neutral + profile layers,
-client-config tracking via `scripts/render-client-configs.sh`, proxy same-model
-paths following the request alias, docs sweep, guard tests (no-family-literals,
-per-profile dry-runs, switch-route e2e), and preflight/status drift detectors.
-Gates: unittest 96/96, proxy-test 154/154, preflight passed. Privacy scan finds
-home paths in pre-existing historical commits (task 18 decision pending).
-Remaining: merge to main, push, repo rename (phase 6).
+Phases 0–5 of the normalization plan (NORMALIZATION-PLAN.md) are complete and
+merged into main. The branch `refactor/normalization` carried tasks 1–17:
+active-profile resolver, launchd label rename to `com.local.model-harness`,
+defaults split into family-neutral + profile layers, client-config tracking via
+`scripts/render-client-configs.sh`, proxy same-model paths following the request
+alias, docs sweep, guard tests (no-family-literals, per-profile dry-runs,
+switch-route e2e), preflight/status drift detectors, and a full history scrub.
+
+History scrub (task 17): eleven pre-existing commits rewritten via
+git filter-branch to replace home-directory paths with $HOME, generalize
+handoff-doc absolute checkout paths, remove a stray Windows-path MoE report,
+and clean dirty summary blobs from intermediate rebase commits. Both main and
+refactor/normalization verified clean across full histories. Privacy scan passes
+tree + history + identities + artifacts + gitleaks. Backup branches/tag deleted
+after verification.
+
+Gates on merged main: unittest 96/96 (3 skip), proxy-test 154/154, preflight
+passed, privacy scan fully clean. Force-pushed main with lease; pushed
+refactor/normalization branch. Local matches remote on both refs.
+
+Remaining: repo/directory rename (phase 6, task 20, needs explicit approval),
+compat symlink removal after one release cycle (task 21), handoff close-out
+task 22.
 
 ## Project location and identity
 

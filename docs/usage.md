@@ -85,8 +85,10 @@ historical thought blocks.
 
 ## Editor clients
 
-`configs/continue.json` and `configs/opencode.json` both point to
-`qwen3.8-local` on `:10501`. Their 262,144-token setting is a client
+`configs/continue.json` and `configs/opencode.json` point at the active
+profile's alias on `:10501`; `scripts/render-client-configs.sh` re-renders
+those pins (and the proxy summarizer's model string) after a profile switch,
+and `--check` reports when they are stale. Their 262,144-token setting is a client
 configuration, not proof of the active server context. Check `GET /props`
 after launching with an override such as `CTX=98304`:
 

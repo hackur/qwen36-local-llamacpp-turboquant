@@ -126,14 +126,17 @@ Qwen4 MTP sidecar (`--spec-type draft-mtp` with the Q4_0 sidecar) per
 
 - `tests/test_launchers.py` is not env-hermetic: exported shell vars
   (`MODEL_PROFILE`, `SERVER_BIN`, ...) leak into dry-runs and fail tests.
-  Fix by clearing/locking the environment inside `run_launcher`.
-- `scripts/status.sh` / `scripts/info.sh` label :10501 as "Qwen3.8 full
-  runtime" regardless of the active profile (the fetched model alias is
-  correct; only the label is stale).
-- Editor configs (`configs/continue.json`, `configs/opencode.json`) and
-  `proxy/config.yaml`'s summarizer model string are pinned to
-  `qwen3.8-local`; they only match while the qwen38 profile runs. Decide
-  whether to track the switched profile or document them as qwen38-only.
+  ~~Fix by clearing/locking the environment inside `run_launcher`.~~ FIXED on
+  the normalization branch (commit ef7be28): run_launcher clears a defined set
+  of runtime keys before injecting test values.
+- ~~`scripts/status.sh` / `info.sh` stale "Qwen3.8 full runtime" label~~
+  FIXED on the normalization branch: both resolve the active profile through
+  scripts/active-profile.sh.
+- ~~Editor configs pinned to `qwen3.8-local`~~ FIXED on the normalization
+  branch: `scripts/render-client-configs.sh` re-renders continue/opencode/root
+  opencode pins and the proxy summarizer model from the active profile
+  (`--check` mode for staleness); tests/test_client_configs.py guards it.
+  Run the renderer after every profile switch.
 - `scripts/proxy.sh start` detach fragility noted above (works in a normal
   terminal; died under this session's sandboxed shell).
 

@@ -1,18 +1,18 @@
 {
   "models": [
     {
-      "title": "Qwen3.8 full local runtime",
+      "title": "qwen4-35b-a3b-unbound-q4km local runtime",
       "provider": "openai",
-      "model": "qwen3.8-local",
+      "model": "qwen4-35b-a3b-unbound-q4km-local",
       "apiBase": "http://127.0.0.1:10501/v1",
       "apiKey": "local-only",
       "contextLength": 262144
     }
   ],
   "tabAutocompleteModel": {
-    "title": "Qwen3.8 local",
+    "title": "qwen4-35b-a3b-unbound-q4km local autocomplete",
     "provider": "openai",
-    "model": "qwen3.8-local",
+    "model": "qwen4-35b-a3b-unbound-q4km-local",
     "apiBase": "http://127.0.0.1:10501/v1",
     "apiKey": "local-only",
     "contextLength": 262144

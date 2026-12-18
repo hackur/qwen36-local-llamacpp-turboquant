@@ -104,12 +104,12 @@ Models page listing its one served model; it also does not discover other ports.
 Compatibility with multiple
 independently selected engine builds has not been demonstrated.
 
-configs/opencode.json also currently lists only Qwen direct/proxy providers;
-those Qwen labels do not rename the independent LFM3/9B profiles. The :11500
-compaction proxy is optional, currently stopped, and is not a multi-model router.
-While the qwen38 profile runs, its alias is retained to preserve client
-bindings; after a switch, :10501 advertises the switched profile's alias and
-clients must target that id (verify with GET /v1/models).
+configs/opencode.json lists the active profile's direct provider plus a proxy
+block and any dedicated extra providers (e.g. crow-9b); those labels do not
+rename the independent LFM3/9B profiles. The :11500 compaction proxy is
+optional and is not a multi-model router. After a switch, run
+`scripts/render-client-configs.sh` so client bindings follow the switched
+profile's alias (:10501 advertises that alias; verify with GET /v1/models).
 
 ## Optional LiteLLM front door: proposed, not active
 

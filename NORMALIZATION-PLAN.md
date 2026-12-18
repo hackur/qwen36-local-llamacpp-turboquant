@@ -119,14 +119,22 @@ rewrite.
   docs/service.md, handoff cheat-sheet; launcher/switch comments now name both
   layers.
 
-### Phase 4 — Client configs track the active profile
+### Phase 4 — Client configs track the active profile — DONE 2026-12-18
 
-- Decide the policy (recommendation: track): generate the model alias block
-  in `configs/continue.json`, `configs/opencode.json`, root `opencode.json`
-  and the proxy summarizer's `model:` from the active-profile pointer via a
-  small `scripts/render-client-configs.sh`; or mark them qwen38-only in docs
-  if tracking proves fiddly. Either way, one documented decision closes handoff
-  defect #5's third bullet.
+- Policy decided: TRACK. `scripts/render-client-configs.sh` rewrites the model
+  pins in `configs/continue.json`, `configs/opencode.json`, root
+  `opencode.json` and the proxy summarizer's `model:` from the active profile's
+  alias (resolved via scripts/active-profile.sh + the profile env file).
+  Dedicated extra providers (crow-9b) are left untouched; agent model strings
+  whose provider no longer resolves are repointed at the re-keyed primary.
+  `--check` mode exits 1 when any file is stale; rendering is idempotent.
+- tests/test_client_configs.py: idempotency + check-mode, every model reference
+  resolves against existing provider blocks, active alias present after render,
+  crow-9b block survives unchanged.
+- Docs updated: README runtime controls, docs/usage.md editor-clients section,
+  docs/model-selection.md, handoff defect list (items #5 second/third bullets
+  and the launcher-env bullet marked fixed). Closes handoff defect #5's third
+  bullet.
 
 ### Phase 5 — Tests, benchmarks, docs sweep
 

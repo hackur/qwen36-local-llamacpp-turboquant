@@ -129,6 +129,14 @@ AGENT=0 MCP_CONFIG= make start-foreground   # strict local inference profile
 MCP_CONFIG=/abs/path/mcp.json make start-foreground
 ```
 
+After switching profiles, re-render the client configs so editor/agent bindings
+follow the new alias:
+
+```bash
+scripts/render-client-configs.sh          # rewrite pins from the active profile
+scripts/render-client-configs.sh --check  # exit 1 when stale (CI-style gate)
+```
+
 `make start-baseline` runs the same weights and projector through mainline
 llama.cpp with f16 KV and no MTP. It exists only as a controlled comparison.
 It inherits the `AGENT` default unless overridden. It runs in the foreground

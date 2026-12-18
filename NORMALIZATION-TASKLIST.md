@@ -8,7 +8,7 @@ descriptive messages.
 
 ## A. Finish the literal sweep (code paths still naming a family)
 
-- [ ] **1. Default-profile resolution in restart/start-all.**
+- [x] **1. Default-profile resolution in restart/start-all.**
   `scripts/restart-turboquant.sh` and `scripts/start-all.sh` default
   `PROFILE=qwen38` and reject anything else ("restart supports the launchd-
   managed qwen38 profile"). Make both default to the *active* profile via
@@ -17,27 +17,26 @@ descriptive messages.
   switched). Keep the `27b` alias working. Verify: dry-run + one live
   restart cycle on the current profile.
 
-- [ ] **2. models.py built-in profile list.**
+- [x] **2. models.py built-in profile list.**
   `scripts/models.py` hardcodes `PROFILES = ('qwen38', 'lfm3-1.7b', ...)` and
   branches on `profile == 'qwen38'`. Derive the built-in/foreground set from
   configs (session config `primary_profile` + experimental-models registry) so
   adding a profile never requires editing code. Verify: `models.py profiles`,
   dry-run load for two profiles.
 
-- [ ] **3. test_healthcheck model pin.**
+- [x] **3. test_healthcheck model pin.**
   `tests/test_healthcheck.py` sends `model="qwen3.8-local"`; make the fake or
   the assertion alias-neutral (the health checker should not care about the
   alias at all — confirm and fix whichever side is wrong).
 
-- [ ] **4. Preflight/list-models/stop-all audit.**
-  Grep-audit `scripts/preflight.sh`, `list-models.sh`, `stop-all.sh`,
-  `laya.sh`, `proxy.sh`, `healthcheck.sh`, `_wait.sh` for family literals and
-  stale labels; fix or record as approved exceptions.
+- [x] **4. Preflight/list-models/stop-all audit.** DONE: grep-audited
+  preflight.sh, list-models.sh, stop-all.sh, laya.sh, proxy.sh, healthcheck.sh,
+  healthcheck.py, _wait.sh — zero family literals remain; nothing to fix.
 
-- [ ] **5. Proxy tests fixtures audit.**
-  Grep `proxy/tests/` for pinned aliases used as *data* (fine) vs asserted
-  *defaults* (must follow the neutral fallbacks introduced in 5728e4e). Fix
-  any test that would break when config.yaml's summarizer model changes.
+- [x] **5. Proxy tests fixtures audit.** DONE: no test asserts a family alias;
+  remaining "qwen" hits are temp-dir prefixes and one fixture query string
+  (data, not defaults). Summarizer tests use neutral stub models, so the
+  5728e4e fallback change breaks nothing (154/154 green).
 
 ## B. Docs sweep (live docs still framing qwen38 as THE runtime)
 

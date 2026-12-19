@@ -19,9 +19,11 @@
       upgrades; do not replace a known-good Metal pin solely because HEAD moved.
 - [ ] Rename the public GitHub repository and local directory from the legacy
       qwen36 slug after explicit approval; internal runtime names are clean.
-- [ ] Normalize the project off its hardcoded Qwen3.8/qwen36 identity into a
-      general local AI tool stack — phased plan in NORMALIZATION-PLAN.md
-      (active-profile pointer, label/log renames, defaults split, client-config
-      tracking, docs/tests sweep, repo rename last).
+- [x] Normalize the project off its hardcoded Qwen3.8/qwen36 identity into a
+      general local AI tool stack — phases 0–5 complete and merged to main
+      2026-12-18 (active-profile resolver, launchd label rename, defaults split,
+      client-config tracking, docs/tests sweep, guard tests, history scrub).
+      Remaining: repo/directory rename (task 20, needs approval), compat symlink
+      removal after one release cycle (task 21), handoff close-out (task 22).
 
 There is deliberately no CI-workflow task. All validation runs locally.

@@ -56,25 +56,20 @@ descriptive messages.
   - *Root docs*: README.md (fix), CONTRIBUTING.md (clean), SECURITY.md (1 hit,
     check context).
 
-- [ ] **7. Fix live-doc framing.** docs/usage.md, api.md, multimodal.md,
-  demo-chat.md, proxy.md, hooks-middleware.md, model-selection.md, service.md,
-  system-info.md, troubleshooting.md: replace "the Qwen3.8 runtime/server"
-  phrasing with profile-neutral language plus a pointer to
-  `scripts/active-profile.sh` / status output for what actually runs.
+- [x] **7. Fix live-doc framing.** DONE: usage.md, api.md, multimodal.md,
+  demo-chat.md, proxy.md, hooks-middleware.md, service.md, system-info.md,
+  troubleshooting.md, architecture.md, benchmarking-discipline.md all now use
+  profile-neutral language with pointers to active-profile.sh / status output.
 
-- [ ] **8. README final pass.** Remaining 4 qwen hits in README: keep the
-  built-in-default mention, neutralize anything implying qwen38 is permanently
-  primary; ensure the profile table link and switch instructions read
-  family-first.
+- [x] **8. README final pass.** DONE: removed "qwen38 default" framing;
+  built-in profile references are family-neutral. Per-model guide links kept.
 
-- [ ] **9. Handoff doc refresh.** docs/next-steps-handoff.md still describes
-  pre-normalization state in places (runtime table labels, defect list). Add a
-  short "normalization branch" section or regenerate the affected sections so
-  the next fresh conversation starts from truth.
+- [x] **9. Handoff doc refresh.** DONE: added normalization-status section at
+  top describing phases 0–5 completion, history scrub, merge/push, and remaining
+  tasks (20–22).
 
-- [ ] **10. CONTRIBUTING/SECURITY/api audit.** Grep and fix any workflow
-  instructions that assume one family (e.g. "run make bench then compare to
-  qwen38 numbers"); point at the smoke suite instead where appropriate.
+- [x] **10. CONTRIBUTING/SECURITY/api audit.** DONE: both clean; api.md fixed
+  in task 7 part 1.
 
 ## C. Guard rails so literals cannot creep back
 
@@ -120,11 +115,13 @@ descriptive messages.
   + artifacts + gitleaks. Backup branches/tag deleted after verification.
   origin/main still at pre-scrub tip; force-push required.
 
-- [ ] **18. Merge refactor/normalization → main.** All gates green including
-  full privacy scan. Ready to merge and force-push.
+- [x] **18. Merge refactor/normalization → main.** DONE 2026-12-18: merged
+  into main (fast-forward not possible due to divergent scrubbed histories;
+  merge commit used). All gates green on merged result.
 
-- [ ] **19. Pre-push gate + push.** All gates green including privacy scan.
-  Force-push main with lease, push refactor branch.
+- [x] **19. Pre-push gate + push.** DONE 2026-12-18: force-pushed main with
+  lease, pushed refactor/normalization branch. Both local and remote verified
+  in sync.
 
 - [ ] **20. Repo/directory rename (phase 6).** After push: rename GitHub repo to
   a family-free slug, update remote, rename local directory, fix any absolute

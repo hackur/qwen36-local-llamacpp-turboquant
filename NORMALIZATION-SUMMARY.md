@@ -69,22 +69,20 @@ were rewritten and verified clean across their full histories. The refactor
 branch was then rebased onto the scrubbed main (one redundant commit, the old
 handoff scrub, dropped because its changes are now in main's history).
 
-Backups kept locally as `backup/pre-scrub-2026-12-18` and
-`backup/pre-scrub-2026-12-18-refactor` plus tag `pre-scrub-2026-12-18`.
-origin/main still points at the pre-scrub tip, so the next push of main must be
-a force-push (use `--force-with-lease`).
+Backups were kept locally during the rewrite and deleted after verification.
+origin/main was force-pushed with lease; refactor/normalization was pushed as a
+new branch. Both local and remote verified in sync.
 
-### Task 18: Merge refactor/normalization → main
+### Task 18: Merge refactor/normalization → main — DONE
 
-After the scrub decision: fast-forward or merge commit after gates green on the
-merged result. Resolve nothing silently — any conflict means re-run the phase
-verification for that file.
+Merged into main via merge commit (histories had diverged from the scrub).
+All gates green on the merged result: unittest 96/96, proxy-test 154/154,
+preflight passed, privacy scan fully clean.
 
-### Task 19: Pre-push gate + push
+### Task 19: Pre-push gate + push — DONE
 
-Re-run `make preflight`, `make check`, `make proxy-test`, privacy scan (tree
-must pass; history verdict per task 17). Then push main and the branch ref if
-kept.
+Force-pushed main with `--force-with-lease`, pushed refactor/normalization.
+Both refs verified matching between local and origin.
 
 ### Task 20: Repo/directory rename (phase 6)
 
